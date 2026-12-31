@@ -74,6 +74,9 @@ public class PromotionService {
     @Transactional
     public PromotionResponse update(Long id, PromotionRequest request) {
         Promotion promotion = find(id);
+        if (promotionRepository.existsByCodeAndIdNot(request.code(), id)) {
+            throw ApiException.conflict("A promotion with this code already exists");
+        }
         promotion.setCode(request.code());
         promotion.setName(request.name());
         promotion.setDescription(request.description());

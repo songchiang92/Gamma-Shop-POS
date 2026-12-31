@@ -2,6 +2,7 @@ package com.projectgamma.ecommerce.config;
 
 import com.projectgamma.ecommerce.security.AuthRateLimitFilter;
 import com.projectgamma.ecommerce.security.CustomUserDetailsService;
+import com.projectgamma.ecommerce.security.JsonSecurityErrorHandler;
 import com.projectgamma.ecommerce.security.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -9,9 +10,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -80,6 +83,7 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(
             HttpSecurity http,
             @Value("${app.security.auth-requests-per-minute}") int authRequestsPerMinute) throws Exception {
+        JsonSecurityErrorHandler errorHandler = new JsonSecurityErrorHandler();
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
@@ -88,6 +92,9 @@ public class SecurityConfig {
                         .contentSecurityPolicy(csp -> csp.policyDirectives(
                                 "object-src 'none'; base-uri 'self'; frame-ancestors 'none'"))
                         .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER)))
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint(errorHandler)
+                        .accessDeniedHandler(errorHandler))
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         // public endpoints
@@ -103,8 +110,12 @@ public class SecurityConfig {
                         ).permitAll()
                         // product browsing is public (read-only)
                         .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
-                        // cart works for guests too (identified via X-Guest-Token header)
-                        .requestMatchers("/api/cart/**").permitAll()
+                        // cart works for guests too (identified via X-Guest-Token header), but an expired
+                        // or invalid access token gets 401 so the UI refreshes it instead of losing the cart
+                        .requestMatchers("/api/cart/**").access((authentication, context) ->
+                                new AuthorizationDecision(
+                                        !(authentication.get() instanceof AnonymousAuthenticationToken)
+                                                || context.getRequest().getHeader(HttpHeaders.AUTHORIZATION) == null))
                         // back office requires staff or admin (method security narrows further)
                         .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "STAFF")
                         // everything else needs a logged-in user

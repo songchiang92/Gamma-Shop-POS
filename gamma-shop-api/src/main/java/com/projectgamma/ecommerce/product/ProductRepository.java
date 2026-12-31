@@ -23,4 +23,6 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             BigDecimal min, BigDecimal max, int zero, Pageable pageable);
 
     boolean existsBySku(String sku);
+
+    boolean existsBySkuAndIdNot(String sku, Long id);
 }
