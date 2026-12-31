@@ -25,26 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: maven
-
-      # pom.xml uses maven-toolchains-plugin and requires a JDK 21 toolchain entry.
-      - name: Write Maven toolchains.xml
-        run: |
-          mkdir -p ~/.m2
-          cat > ~/.m2/toolchains.xml <<EOF
-          <?xml version="1.0" encoding="UTF-8"?>
-          <toolchains>
-            <toolchain>
-              <type>jdk</type>
-              <provides><version>21</version></provides>
-              <configuration><jdkHome>${JAVA_HOME}</jdkHome></configuration>
-            </toolchain>
-          </toolchains>
-          EOF
+      - uses: ./.github/actions/setup-java-21
 
       - name: Build & test
         run: mvn -B -ntp verify
@@ -69,3 +50,54 @@ jobs:
         run: npm run lint
       - name: Typecheck & build
         run: npm run build
+
+  e2e:
+    name: Playwright browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.3
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -pci-only"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-java-21
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            gamma-shop-ui/package-lock.json
+            playwright/package-lock.json
+      - name: Install the UI
+        run: npm ci
+        working-directory: gamma-shop-ui
+      - name: Install Playwright
+        run: npm ci && npx playwright install --with-deps chromium
+        working-directory: playwright
+      - name: Every test has a test case
+        run: npm run check:test-cases
+        working-directory: playwright
+      # The database lasts only for this job, so its password and the keys protect nothing real.
+      - name: Run the browser tests
+        working-directory: playwright
+        run: |
+          export JWT_SECRET="$(openssl rand -base64 64 | tr -d '\r\n')"
+          export PAYMENT_WEBHOOK_SECRET="$(openssl rand -hex 32)"
+          npm run test:isolated
+        env:
+          DB_PASSWORD: ci-only
+      - name: Keep the report and screenshots if a test failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright/playwright-report
+            playwright/test-results
+          retention-days: 7

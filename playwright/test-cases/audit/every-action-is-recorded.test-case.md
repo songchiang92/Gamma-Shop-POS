@@ -18,6 +18,7 @@ The actions are done directly through the API, so there are no screenshots.
 3. Place an order, fail a payment, retry and pay it, then ask for a refund
 4. Place another order and cancel it
 5. Reset the password, log in and log out
+6. As a customer with a completed order, write, change and delete a review
 
 **Expected result**
 
@@ -49,6 +50,7 @@ The actions are done directly through the API, so there are no screenshots.
 4. Disable an account
 5. Reconcile payments
 6. Export a report as CSV and PDF
+7. Create, rename and delete a category
 
 **Expected result**
 

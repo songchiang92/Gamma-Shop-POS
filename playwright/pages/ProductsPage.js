@@ -1,6 +1,6 @@
 const { expect } = require('@playwright/test')
 const { BasePage } = require('./BasePage')
-const { safeClick, safeFill, safeCheck } = require('../utils/safeAction')
+const { safeClick, safeFill, safeCheck, safeSelect } = require('../utils/safeAction')
 
 class ProductsPage extends BasePage {
   async waitLoaded() {
@@ -47,12 +47,41 @@ class ProductsPage extends BasePage {
     await expect(this.byTestId(`product-row-${id}`)).toHaveCount(0)
   }
 
-  /** Change fields of the product opened with manage(). Keys: name, description, price, sku. */
+  /** Change fields of the product opened with manage(). Keys: name, description, price, sku, low-stock. */
   async edit(fields) {
     for (const [field, value] of Object.entries(fields)) {
       await safeFill(this.byTestId(`product-form-${field}`), value, `product-form-${field}`)
     }
     await safeClick(this.byTestId('product-form-submit'), 'product-form-submit')
+  }
+
+  async chooseCategory(name) {
+    await safeSelect(this.byTestId('product-form-category'), { label: name }, 'product-form-category')
+  }
+
+  async submitCategory(name) {
+    await safeFill(this.byTestId('category-new-name'), name, 'category-new-name')
+    await safeClick(this.byTestId('category-add'), 'category-add')
+  }
+
+  async addCategory(name) {
+    await this.submitCategory(name)
+    await expect(this.byTestId('product-form-category').locator('option', { hasText: name })).toHaveCount(1)
+  }
+
+  async renameCategory(id, name) {
+    await safeFill(this.byTestId(`category-name-${id}`), name, `category-name-${id}`)
+    await safeClick(this.byTestId(`category-rename-${id}`), `category-rename-${id}`)
+  }
+
+  /** The prompt is accepted by the automatic fixture. */
+  async deleteCategory(id) {
+    await safeClick(this.byTestId(`category-delete-${id}`), `category-delete-${id}`)
+    await expect(this.byTestId(`category-row-${id}`)).toHaveCount(0)
+  }
+
+  get categoryError() {
+    return this.byTestId('categories-error')
   }
 
   async chooseImage(buffer, name = 'photo.png') {

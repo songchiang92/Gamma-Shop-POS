@@ -1,11 +1,12 @@
 /**
  * Runs the tests against a throwaway copy of the app, so your own shop data is never touched:
- *   1. creates a temporary MySQL database from gamma-shop-api/sql/schema.sql
- *   2. builds and starts the API on :8080 and the UI on :5173
+ *   1. builds and starts the API on :8080 and the UI on :5173
+ *   2. the API creates the temporary MySQL database and its tables by itself (Flyway)
  *   3. runs Playwright (extra arguments are passed on)
  *   4. stops both and deletes the temporary database and uploads
  *
- * Needs: MySQL running, gamma-shop-api/.env.properties, and ports 8080 and 5173 free.
+ * Needs: MySQL running, gamma-shop-api/.env.properties (or the same settings as
+ * environment variables, as GitHub Actions does), and ports 8080 and 5173 free.
  */
 const { spawn, spawnSync } = require('child_process')
 const fs = require('fs')
@@ -24,6 +25,7 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'gamma-e2e-'))
 
 function readSecrets() {
   const file = path.join(API_DIR, '.env.properties')
+  if (!fs.existsSync(file) && process.env.DB_PASSWORD) return process.env
   if (!fs.existsSync(file)) throw new Error('gamma-shop-api/.env.properties is missing. See the API README, step 3.')
   return Object.fromEntries(
     fs.readFileSync(file, 'utf8').split(/\r?\n/)
@@ -98,26 +100,21 @@ async function main() {
       child.once('exit', resolve)
       child.kill()
     })))
-    if (created) sql(`DROP DATABASE ${DB};`)
+    if (created) sql(`DROP DATABASE IF EXISTS ${DB};`)
     created = false
     fs.rmSync(temp, { recursive: true, force: true })
   }
   process.on('SIGINT', () => cleanUp().finally(() => process.exit(130)))
 
   try {
-    // same schema under a different name, without the line that deletes the real database
-    const schema = fs.readFileSync(path.join(API_DIR, 'sql', 'schema.sql'), 'utf8')
-      .replace(/^DROP DATABASE.*$/m, '').replace(/\bgamma_shop\b/g, DB)
-    if (/^\s*DROP\s/im.test(schema)) throw new Error('schema.sql contains an unexpected DROP; stopping to be safe.')
+    sql('SELECT 1;') // a clear message now if MySQL is off or the password is wrong
     created = true
-    sql(schema)
-
     console.log(`Starting the app with temporary database ${DB}...`)
     const api = start('api', findJava(), ['-jar', JAR, `--app.uploads.dir=${path.join(temp, 'uploads')}`], {
       cwd: API_DIR,
       env: {
         ...process.env,
-        SPRING_DATASOURCE_URL: `jdbc:mysql://localhost:3306/${DB}?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true`,
+        SPRING_DATASOURCE_URL: `jdbc:mysql://localhost:3306/${DB}?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true`,
         AUTH_REQUESTS_PER_MINUTE: '1000',
         EXPOSE_RESET_TOKEN: 'true',
       },

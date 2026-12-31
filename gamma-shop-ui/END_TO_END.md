@@ -52,9 +52,15 @@ signing in is decided by your role.
 ### Find a product
 - **Browse products** shows every active product as a card (price, stock badge, promo tags).
 - **Search** box: matches name or SKU. Type and press **Apply**.
-- **Min price / Max price / In stock only**: set any of them and press **Apply**.
+- **Category / Min price / Max price / In stock only**: set any of them, with or without a search,
+  and press **Apply**.
 - Clearing search and filters and pressing **Apply** shows everything again.
-- Click a card image or title for the full description and all photos.
+- Click a card image or title for the full description, all photos and the reviews.
+
+### Review a product
+1. Once your order for it is **COMPLETED**, open the product's card in **Browse products**.
+2. Choose **Your rating**, add a comment if you like → **Post review**. Only your first name is shown.
+3. Come back to **Update my review** or **Delete** it.
 
 ### Add to cart
 1. On a product card, set the quantity (capped at available stock).
@@ -170,14 +176,22 @@ dispatch, or **Mark shipped**) → **Mark completed**.
 
 ## 4. Admin playbook — Admin  (the **Admin** nav group)
 
-Admins also have everything Staff has. Extra pages: Access control, Products, Promotions,
-Payments, Refunds, Reports.
+Admins also have everything Staff has. Extra pages: Dashboard, Access control, Products,
+Promotions, Payments, Refunds, Reports.
+
+### Dashboard
+**Dashboard** shows revenue, paid orders, the average order, revenue per day, the top products and
+what is low on stock. Choose the last 7, 30 or 90 days. Point at the chart to read one day, or open
+**Show as a table**. Refunded and unpaid orders are not counted.
 
 ### Products
 **Products**:
-- **Create product** — SKU, name, description, price, initial stock, Active → **Create
-  product**.
-- The table lists every product (**ID**, name, SKU, price, stock, status).
+- **Create product** — SKU, name, description, price, initial stock, **Low-stock alert at**, category,
+  Active → **Create product**.
+- The table lists every product (**ID**, name, SKU, category, price, stock, status). **Low stock**
+  marks products at or below their alert level; admins also get a notification when that happens.
+- **Categories** — add, rename or delete. Deleting one keeps its products, without a category.
+- To remove a review, open the product in **Browse products** and click **Delete** on it.
 - **Manage** on a row loads it into the form for editing (**Save changes**) and opens the
   **Stock & images** panel:
   - **Set stock to** — sets the absolute stock level.

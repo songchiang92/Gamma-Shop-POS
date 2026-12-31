@@ -10,6 +10,7 @@ export type Route =
   | 'queue'
   | 'shipments'
   | 'audit'
+  | 'dashboard'
   | 'products'
   | 'promotions'
   | 'payments'
@@ -62,6 +63,7 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     label: 'Admin',
     items: [
+      { route: 'dashboard', label: 'Dashboard', visible: (user) => isAdmin(user) },
       { route: 'access', label: 'Access control', visible: (user) => isAdmin(user) },
       { route: 'products', label: 'Products', visible: (user) => isAdmin(user) },
       { route: 'promotions', label: 'Promotions', visible: (user) => isAdmin(user) },

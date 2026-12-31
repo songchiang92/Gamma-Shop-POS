@@ -7,7 +7,7 @@ const { adminSession, staffSession, registerCustomer } = require('../../utils/ap
 const EVERYONE = ['shop', 'cart']
 const CUSTOMER = [...EVERYONE, 'orders', 'profile']
 const STAFF = [...CUSTOMER, 'queue', 'shipments', 'audit']
-const ADMIN = [...STAFF, 'access', 'products', 'promotions', 'payments', 'refunds', 'reports']
+const ADMIN = [...STAFF, 'dashboard', 'access', 'products', 'promotions', 'payments', 'refunds', 'reports']
 
 test.describe('Access control', () => {
   for (const [id, role, session, expected] of [

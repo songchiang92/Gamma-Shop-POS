@@ -38,11 +38,13 @@ public class ProductController {
     }
 
     @GetMapping("/filter")
-    public PageResponse<ProductResponse> filterProducts(@RequestParam(required = false) BigDecimal minPrice,
+    public PageResponse<ProductResponse> filterProducts(@RequestParam(defaultValue = "") String q,
+                                                        @RequestParam(required = false) Long categoryId,
+                                                        @RequestParam(required = false) BigDecimal minPrice,
                                                         @RequestParam(required = false) BigDecimal maxPrice,
                                                         @RequestParam(required = false) Boolean inStock,
                                                         @RequestParam(defaultValue = "0") int page,
                                                         @RequestParam(defaultValue = "20") int size) {
-        return productService.filterProducts(minPrice, maxPrice, inStock, PageRequest.of(page, size));
+        return productService.filterProducts(q, categoryId, minPrice, maxPrice, inStock, PageRequest.of(page, size));
     }
 }

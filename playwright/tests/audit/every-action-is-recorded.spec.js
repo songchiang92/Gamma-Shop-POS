@@ -68,6 +68,16 @@ test('TC-AUDIT-07 every customer action is recorded', async () => {
     ['LOGIN', ''],
     ['LOGOUT', ''],
   ])
+
+  const buyer = await api.orderInStatus('COMPLETED')
+  const review = await api.writeReview(buyer.customer.token, buyer.product.id, { rating: 5 })
+  await api.writeReview(buyer.customer.token, buyer.product.id, { rating: 3 })
+  await api.req(`/api/reviews/${review.id}`, { method: 'DELETE', token: buyer.customer.token })
+  await expectLogged(buyer.customer.user, [
+    ['WRITE_REVIEW', `${buyer.product.name}: 5 of 5`],
+    ['UPDATE_REVIEW', 'rating from 5 to 3'],
+    ['DELETE_REVIEW', buyer.product.name],
+  ])
 })
 
 test('TC-AUDIT-08 every staff action is recorded', async () => {
@@ -141,6 +151,11 @@ test('TC-AUDIT-09 every admin action is recorded', async () => {
   await api.req(promoAt, { method: 'DELETE', token })
   await api.req(at, { method: 'DELETE', token })
 
+  const category = await api.createCategory(token)
+  const renamed = `${category.name} renamed`
+  await api.req(`/api/admin/categories/${category.id}`, { method: 'PUT', token, body: { name: renamed } })
+  await api.req(`/api/admin/categories/${category.id}`, { method: 'DELETE', token })
+
   const approved = await api.refundRequestedOrder()
   await post(`/api/admin/refunds/${approved.refund.id}/approve`, token, {})
   const rejected = await api.refundRequestedOrder()
@@ -167,6 +182,9 @@ test('TC-AUDIT-09 every admin action is recorded', async () => {
     ['NOTIFY_PROMOTION', promo.code],
     ['DELETE_PROMOTION', promo.code],
     ['DELETE_PRODUCT', product.sku],
+    ['CREATE_CATEGORY', category.name],
+    ['RENAME_CATEGORY', renamed],
+    ['DELETE_CATEGORY', renamed],
     ['ORDER_REFUNDED', approved.order.orderNumber],
     ['REFUND_REJECTED', rejected.order.orderNumber],
     ['DISABLE_ACCOUNT', customer.email],

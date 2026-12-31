@@ -2,6 +2,8 @@ package com.projectgamma.ecommerce.product;
 
 import com.projectgamma.ecommerce.audit.AuditService;
 import com.projectgamma.ecommerce.audit.Changes;
+import com.projectgamma.ecommerce.category.Category;
+import com.projectgamma.ecommerce.category.CategoryRepository;
 import com.projectgamma.ecommerce.common.dto.PageResponse;
 import com.projectgamma.ecommerce.common.exception.ApiException;
 import com.projectgamma.ecommerce.inventory.InventoryService;
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * Product module: create/update/delete/get/list/search/filter products,
@@ -29,6 +32,7 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final OrderItemRepository orderItemRepository;
+    private final CategoryRepository categoryRepository;
     private final InventoryService inventoryService;
     private final AuditService auditService;
 
@@ -54,17 +58,12 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<ProductResponse> filterProducts(BigDecimal minPrice, BigDecimal maxPrice,
+    public PageResponse<ProductResponse> filterProducts(String q, Long categoryId, BigDecimal minPrice, BigDecimal maxPrice,
                                                         Boolean inStock, Pageable pageable) {
         BigDecimal min = minPrice == null ? BigDecimal.ZERO : minPrice;
         BigDecimal max = maxPrice == null ? MAX_PRICE : maxPrice;
-        if (Boolean.TRUE.equals(inStock)) {
-            return PageResponse.of(productRepository
-                    .findByActiveTrueAndPriceBetweenAndSlotQuantityGreaterThan(min, max, 0, pageable)
-                    .map(this::toResponse));
-        }
-        return PageResponse.of(productRepository
-                .findByActiveTrueAndPriceBetween(min, max, pageable)
+        int minStock = Boolean.TRUE.equals(inStock) ? 1 : 0;
+        return PageResponse.of(productRepository.filter(q, min, max, minStock, categoryId, pageable)
                 .map(this::toResponse));
     }
 
@@ -73,6 +72,12 @@ public class ProductService {
     @Transactional(readOnly = true)
     public PageResponse<ProductResponse> listAllProducts(Pageable pageable) {
         return PageResponse.of(productRepository.findAll(pageable).map(this::toResponse));
+    }
+
+    /** Active products at or below their low-stock level, emptiest first. */
+    @Transactional(readOnly = true)
+    public List<ProductResponse> lowStockProducts() {
+        return productRepository.findLowStock().stream().map(this::toResponse).toList();
     }
 
     @Transactional
@@ -87,7 +92,11 @@ public class ProductService {
                 .price(request.price())
                 .slotQuantity(request.slotQuantity())
                 .active(request.active() == null || request.active())
+                .category(findCategory(request.categoryId()))
                 .build();
+        if (request.lowStockThreshold() != null) {
+            product.setLowStockThreshold(request.lowStockThreshold());
+        }
         product = productRepository.save(product);
         auditService.track("CREATE_PRODUCT", label(product) + ", price " + product.getPrice()
                 + ", stock " + product.getSlotQuantity());
@@ -100,12 +109,18 @@ public class ProductService {
         if (productRepository.existsBySkuAndIdNot(request.sku(), id)) {
             throw ApiException.conflict("A product with this SKU already exists");
         }
+        boolean wasLow = product.isLowStock();
+        Category category = findCategory(request.categoryId());
+        int lowStockThreshold = request.lowStockThreshold() == null
+                ? product.getLowStockThreshold() : request.lowStockThreshold();
         auditService.track("UPDATE_PRODUCT", label(product) + ": " + new Changes()
                 .add("SKU", product.getSku(), request.sku())
                 .add("name", product.getName(), request.name())
                 .add("price", product.getPrice(), request.price())
                 .add("stock", product.getSlotQuantity(), request.slotQuantity())
                 .add("active", product.isActive(), request.active() == null ? product.isActive() : request.active())
+                .add("category", categoryName(product.getCategory()), categoryName(category))
+                .add("low-stock level", product.getLowStockThreshold(), lowStockThreshold)
                 .addNameOnly("description", product.getDescription(), request.description()));
         product.setSku(request.sku());
         product.setName(request.name());
@@ -115,6 +130,9 @@ public class ProductService {
         if (request.active() != null) {
             product.setActive(request.active());
         }
+        product.setCategory(category);
+        product.setLowStockThreshold(lowStockThreshold);
+        inventoryService.alertIfNewlyLow(product, wasLow);
         return toResponse(productRepository.save(product));
     }
 
@@ -140,9 +158,11 @@ public class ProductService {
     @Transactional
     public ProductResponse updateProductSlot(Long id, int quantity) {
         Product product = find(id);
+        boolean wasLow = product.isLowStock();
         auditService.track("SET_STOCK", label(product) + ": "
                 + new Changes().add("stock", product.getSlotQuantity(), quantity));
         product.setSlotQuantity(quantity);
+        inventoryService.alertIfNewlyLow(product, wasLow);
         return toResponse(productRepository.save(product));
     }
 
@@ -161,6 +181,15 @@ public class ProductService {
         return product.getName() + " (" + product.getSku() + ")";
     }
 
+    private Category findCategory(Long id) {
+        return id == null ? null : categoryRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Category not found"));
+    }
+
+    private String categoryName(Category category) {
+        return category == null ? "none" : category.getName();
+    }
+
     Product find(Long id) {
         return productRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Product not found"));
@@ -176,6 +205,12 @@ public class ProductService {
                 product.getSlotQuantity(),
                 inventoryService.availableQuantity(product),
                 product.isActive(),
+                product.getCategory() == null ? null : product.getCategory().getId(),
+                product.getCategory() == null ? null : product.getCategory().getName(),
+                product.getLowStockThreshold(),
+                product.isLowStock(),
+                product.getAverageRating(),
+                product.getReviewCount() == null ? 0 : product.getReviewCount(),
                 product.getImages().stream().map(ProductImageResponse::from).toList(),
                 product.getPromotions().stream().map(Promotion::getCode).toList(),
                 product.getCreatedAt());

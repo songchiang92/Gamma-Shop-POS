@@ -48,9 +48,33 @@ export interface ProductResponse {
   slotQuantity: number
   availableQuantity: number
   active: boolean
+  categoryId: number | null
+  categoryName: string | null
+  lowStockThreshold: number
+  lowStock: boolean
+  averageRating: number | null
+  reviewCount: number
   images: ProductImageResponse[]
   promotionCodes: string[]
   createdAt: string
+}
+
+export interface CategoryResponse {
+  id: number
+  name: string
+}
+
+export interface ReviewResponse {
+  id: number
+  authorName: string
+  rating: number
+  comment: string | null
+  createdAt: string
+}
+
+export interface MyReviewResponse {
+  canReview: boolean
+  review: ReviewResponse | null
 }
 
 export interface ProductRequest {
@@ -60,6 +84,8 @@ export interface ProductRequest {
   price: string
   slotQuantity: number
   active?: boolean
+  categoryId: number | null
+  lowStockThreshold: number
 }
 
 export interface CartItemResponse {

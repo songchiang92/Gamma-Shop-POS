@@ -50,33 +50,31 @@ Click **Test Connection**, enter the root password, and save.
 
 ---
 
-## 3. Create the schema
+## 3. The database creates itself
 
-The project ships a ready-to-run script at `gamma-shop-api/sql/schema.sql`. It creates the
-`gamma_shop` database, all 20 tables, indexes, foreign keys, and a handful of sample
-products plus a `WELCOME10` promotion.
+You don't run a script. When the API starts, [Flyway](https://documentation.red-gate.com/flyway) creates the `gamma_shop`
+database if it's missing, then runs every file in `src/main/resources/db/migration` that this
+database hasn't had yet, in number order:
 
-> **Setting this up for the first time?** Just run `schema.sql` as below - it already
-> includes everything, including the `shipments` table and delivery-address columns.
+| File | What it does |
+|---|---|
+| `V1__create_tables.sql` | The original 20 tables, 4 sample products and the `WELCOME10` promotion |
+| `V2__add_categories_reviews_and_low_stock.sql` | Categories, reviews and low-stock levels |
+
+So do step 4, start the API, then come back to check the result below.
+
+> **Already have a `gamma_shop` database?** Just start the API. Flyway treats it as version 1, keeps
+> all your data and only adds what is new. Back it up first if the data matters
+> (Workbench: **Server → Data Export**).
 >
-> **Already have a `gamma_shop` database from before shipments were added?** Don't
-> re-run `schema.sql` (it drops everything). Instead open and run
-> `gamma-shop-api/sql/002_add_shipments.sql` the same way (File → Open SQL Script… →
-> lightning bolt) - it only adds the new columns/table without touching your existing
-> data.
+> **Is it so old that it has no `shipments` table?** Run `gamma-shop-api/sql/002_add_shipments.sql`
+> in Workbench once, before you start the API.
 
-1. In Workbench, go to **File → Open SQL Script…**
-2. Browse to `gamma-shop-api/sql/schema.sql` in this project and open it. It loads into a
-   new SQL editor tab.
-3. Click the **lightning bolt icon** (⚡, "Execute") in the toolbar — or press
-   <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> to run the whole script.
-4. Watch the **Output** panel at the bottom. Each statement should show a green checkmark.
-   The last message should say something like `19 row(s) affected` for the sample data
-   inserts.
+### Changing the database later
 
-> **⚠️ This script starts with `DROP DATABASE IF EXISTS gamma_shop;`.** Running it again
-> at any point wipes and recreates the database from scratch — all orders, users, uploaded
-> images references, everything. Only re-run it when you actually want a clean slate.
+Add a new file with the next number, such as `V3__add_supplier.sql`, and restart the API. **Never edit
+a file that has already run anywhere**: Flyway notices and the API refuses to start. The table
+`flyway_schema_history` shows what has run.
 
 ### Verify it worked
 
@@ -97,7 +95,7 @@ SELECT * FROM promotions;
 You should see 4 sample products and the `WELCOME10` promotion row.
 
 > **Note:** the three demo user accounts (`admin@gammashop.local`, `staff@gammashop.local`,
-> `customer@gammashop.local`) are **not** in this script — they're created by the Spring
+> `customer@gammashop.local`) are **not** in these files — they're created by the Spring
 > Boot app itself the first time it starts, because their passwords need to be hashed with
 > BCrypt by Java code, not SQL. `SELECT * FROM users;` will be empty until you run the app
 > at least once with `app.seed.enabled: true` (the default).
@@ -118,16 +116,15 @@ and use its password here instead — just make sure that user has full privileg
 (`GRANT ALL PRIVILEGES ON gamma_shop.* TO 'youruser'@'localhost';` run in a Workbench SQL
 tab, then `FLUSH PRIVILEGES;`).
 
-Once this is set, starting the Spring Boot app (see the main `README.md`) connects to the
-schema you just created, seeds the three demo accounts, and you're ready to log in.
+Once this is set, starting the Spring Boot app (see the main `README.md`) creates or
+updates the database, seeds the three demo accounts, and you're ready to log in.
 
 ---
 
 ## 5. Re-running or resetting the database
 
-- **Full reset**: re-open and re-execute `sql/schema.sql` exactly as in step 3. It drops
-  and recreates everything, including wiping out any orders/products/users created while
-  using the app (except the demo accounts, which the app reseeds on its next start).
+- **Full reset**: stop the API, run `DROP DATABASE gamma_shop;` in Workbench, then start the API. This
+  permanently deletes all orders, products and users; the sample data and demo accounts come back.
 - **Just want to clear data, not structure**: instead of the full script, you can run
   targeted `DELETE FROM <table>;` statements in Workbench — but respect foreign key order
   (e.g. delete `order_items` before `orders`, `cart_items` before `carts`) or temporarily
@@ -144,11 +141,13 @@ schema you just created, seeds the three demo accounts, and you're ready to log 
 |---|---|
 | `Access denied for user 'root'@'localhost'` (in Workbench or the app) | Wrong password. Re-check what you set during MySQL install, or reset it via MySQL Installer → Reconfigure. |
 | Workbench can't connect at all / "Can't connect to MySQL server" | The MySQL80 service isn't running. Open Windows **Services** (`services.msc`), find **MySQL80**, and start it. |
-| `Unknown database 'gamma_shop'` when the app starts | Step 3 (running `schema.sql`) was skipped or failed partway — re-run it. |
+| `Access denied for user ... to database 'gamma_shop'` when the app starts | Your MySQL user may not create or change the database. Grant it the privileges in step 4. |
+| `Validate failed: Migrations have failed validation` | A file in `db/migration` was edited after it ran. Restore it and put your change in a new file. |
+| `Unknown column` or `Table ... doesn't exist` while Flyway runs | The database is older than version 1. See the `shipments` note in step 3. |
 | `Public Key Retrieval is not allowed` | Only relevant to the app's JDBC connection, not Workbench — make sure `allowPublicKeyRetrieval=true` stays in the `spring.datasource.url` in `application.yml` (it's there by default). |
-| Script fails partway through with a foreign key error | You likely edited the script and broke table creation order. Re-download/reset `schema.sql` to its original contents and re-run. |
+| `Detected failed migration` | A new migration stopped halfway. Fix the file, undo what it had already changed, delete its row from `flyway_schema_history`, and restart. |
 | Port 3306 already in use by another MySQL install | Either stop the other instance, or install this one on a different port and update both the Workbench connection and `spring.datasource.url` (`jdbc:mysql://localhost:<port>/gamma_shop...`) to match. |
-| Tables exist but every table is empty, including `products` | The script ran but the `INSERT` statements at the bottom failed silently — scroll the Output panel for a red X and re-run just those statements, or re-run the whole script. |
+| Tables exist but `products` is empty | The database was made by hand before Flyway, without the sample data. Add products in the UI, or do a full reset. |
 
 ---
 
@@ -159,6 +158,6 @@ schema you just created, seeds the three demo accounts, and you're ready to log 
 | Database name | `gamma_shop` |
 | Default host | `localhost` (`127.0.0.1`) |
 | Default port | `3306` |
-| Schema script | `gamma-shop-api/sql/schema.sql` |
+| Database changes | `gamma-shop-api/src/main/resources/db/migration/` |
 | App config to update | `gamma-shop-api/.env.properties` → `DB_PASSWORD` (host/port: `spring.datasource.url` in `application.yml`) |
 | Demo accounts location | Created by the app on first run, not by SQL (see `config/DataSeeder.java`) |

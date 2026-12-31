@@ -106,6 +106,15 @@ async function createProduct(adminToken, overrides = {}) {
   return req('/api/admin/products', { method: 'POST', token: adminToken, body })
 }
 
+async function createCategory(adminToken, name = `E2E Category ${uid()}`) {
+  return req('/api/admin/categories', { method: 'POST', token: adminToken, body: { name } })
+}
+
+/** The customer needs a completed order for the product. */
+async function writeReview(token, productId, review) {
+  return req(`/api/reviews/products/${productId}`, { method: 'PUT', token, body: review })
+}
+
 async function createPromotion(adminToken, overrides = {}) {
   const id = uid()
   const body = {
@@ -252,6 +261,8 @@ module.exports = {
   firstProduct,
   products,
   createProduct,
+  createCategory,
+  writeReview,
   createPromotion,
   addToCart,
   checkout,

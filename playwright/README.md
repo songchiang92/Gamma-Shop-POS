@@ -24,6 +24,9 @@ npm run test:isolated -- -g TC-CART-01      # one test case
 It needs MySQL running, `gamma-shop-api/.env.properties` (see the API README), and ports 8080
 and 5173 free, so stop the API and UI first.
 
+GitHub runs the same command on every pull request to `main` (`.github/workflows/ci.yml`). If a test
+fails there, the report and screenshots are attached to the run for 7 days as `playwright-report`.
+
 **On an app you already started.** Useful for watching or debugging. The test customers, orders,
 products and vans stay in that database, and one test sends a promotion notice to every customer
 in it, so never point this at a live shop.
@@ -76,7 +79,10 @@ one document per script. Both use the same IDs, such as `TC-CART-01`.
 | `order-queue` | staff | Filter, pending only, refresh, assign, every status, refused status change, cancel, correct address, notes, invoice PDF |
 | `shipments` | staff | Create van, load, select by city, capacity, remove order, dispatch and history, cancel van |
 | `audit` | staff | Order history, user actions by person or role, older entries, and that every action of customers, staff, admins and guests is recorded |
-| `products` | admin | Create, edit, duplicate SKU, set and add stock, photos, delete, hide a product that was ordered |
+| `products` | admin | Create, edit, duplicate SKU, set and add stock, photos, delete, hide a product that was ordered, low-stock alerts |
+| `categories` | admin, everyone | Add, rename, delete, duplicate name, filter the shop |
+| `reviews` | customer, everyone, admin | Write, change and delete, who may write, reading without an account, removal by an admin |
+| `dashboard` | admin | Totals, chart, table, period, top products, low stock |
 | `promotions` | admin | Create, edit, add and remove products, notify customers, delete |
 | `refunds` | customer, admin | Request, approve, reject |
 | `reports` | admin | All five reports, top-product limit, CSV and PDF export |
@@ -118,6 +124,7 @@ changes, you update its one file in `pages` and the tests stay the same.
 | Order queue | `OrderQueuePage.js` |
 | Shipments | `ShipmentsPage.js` |
 | Audit log | `AuditPage.js` |
+| Dashboard | `DashboardPage.js` |
 | Access control | `AccessControlPage.js` |
 | Products | `ProductsPage.js` |
 | Promotions | `PromotionsPage.js` |

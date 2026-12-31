@@ -68,8 +68,21 @@ test('TC-API-06 change the order of product photos', async () => {
 
 test('TC-API-07 customers and signed-out callers cannot use admin functions', async () => {
   const { token } = await api.registerCustomer()
-  for (const path of ['/api/admin/orders', '/api/admin/products', '/api/admin/users']) {
+  for (const path of ['/api/admin/orders', '/api/admin/products', '/api/admin/products/low-stock', '/api/admin/users']) {
     expect((await api.raw(path, { token })).status, `${path} as customer`).toBe(403)
     expect((await api.raw(path)).status, `${path} signed out`).toBe(401)
   }
+})
+
+test('TC-API-08 list and search products directly', async () => {
+  const product = await api.createProduct((await api.adminSession()).token)
+  expect((await api.products(1)).length).toBe(1)
+  const found = await api.req(`/api/products/search?q=${product.sku}`)
+  expect(found.content.map((p) => p.id)).toEqual([product.id])
+})
+
+test('TC-API-09 staff cannot change categories', async () => {
+  const { token } = await api.staffSession()
+  const { status } = await api.raw('/api/admin/categories', { method: 'POST', token, body: { name: 'Not allowed' } })
+  expect(status).toBe(403)
 })

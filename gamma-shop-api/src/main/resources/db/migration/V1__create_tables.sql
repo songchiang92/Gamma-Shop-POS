@@ -1,17 +1,6 @@
--- ============================================================================
--- Project Gamma - E-commerce database schema (MySQL 8)
--- HOW TO RUN: open this file in MySQL Workbench and press the lightning bolt
--- (Execute). It creates the `gamma_shop` database, all tables, indexes and
--- some sample products/promotions.
---
--- NOTE: the demo user accounts (admin/staff/customer) are created by the
--- Spring Boot app itself on first start, because passwords must be BCrypt
--- hashed by the application.
--- ============================================================================
-
-DROP DATABASE IF EXISTS gamma_shop;   -- WARNING: deletes the database if it already exists
-CREATE DATABASE gamma_shop CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE gamma_shop;
+-- Version 1: all original tables and the sample products. Flyway runs this on an empty database.
+-- Never edit a version that has been released: add a new V<number>__<what_it_does>.sql instead.
+-- The demo accounts are created by the app itself (config/DataSeeder.java).
 
 -- ------------------------------------------------------------------
 -- Accounts & authentication

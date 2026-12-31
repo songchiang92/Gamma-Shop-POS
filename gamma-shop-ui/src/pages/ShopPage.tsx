@@ -11,6 +11,7 @@ import {
   CCol,
   CFormCheck,
   CFormInput,
+  CFormSelect,
   CModal,
   CModalBody,
   CModalHeader,
@@ -19,9 +20,11 @@ import {
   CSpinner,
 } from '@coreui/react-pro'
 import { api, imageUrl, money } from '../api/client'
-import type { CartResponse, PageResponse, ProductResponse } from '../api/types'
+import type { CartResponse, CategoryResponse, PageResponse, ProductResponse } from '../api/types'
 import { useAuth } from '../state/AuthContext'
 import type { Route } from '../routes'
+import { ProductReviews } from '../components/ProductReviews'
+import { Rating } from '../components/Rating'
 import { RotatingImage } from '../components/RotatingImage'
 
 export function ShopPage({ onNavigate }: { onNavigate: (route: Route) => void }) {
@@ -35,6 +38,8 @@ export function ShopPage({ onNavigate }: { onNavigate: (route: Route) => void })
   const [minPrice, setMinPrice] = useState('')
   const [maxPrice, setMaxPrice] = useState('')
   const [inStockOnly, setInStockOnly] = useState(false)
+  const [categories, setCategories] = useState<CategoryResponse[]>([])
+  const [categoryId, setCategoryId] = useState('')
 
   const [selected, setSelected] = useState<ProductResponse | null>(null)
   const [quantities, setQuantities] = useState<Record<number, number>>({})
@@ -43,18 +48,13 @@ export function ShopPage({ onNavigate }: { onNavigate: (route: Route) => void })
     setLoading(true)
     setError(null)
     try {
-      let result: PageResponse<ProductResponse>
-      if (query.trim()) {
-        result = await api.get(`/api/products/search?q=${encodeURIComponent(query.trim())}&page=0&size=50`)
-      } else if (minPrice || maxPrice || inStockOnly) {
-        const params = new URLSearchParams({ page: '0', size: '50' })
-        if (minPrice) params.set('minPrice', minPrice)
-        if (maxPrice) params.set('maxPrice', maxPrice)
-        if (inStockOnly) params.set('inStock', 'true')
-        result = await api.get(`/api/products/filter?${params.toString()}`)
-      } else {
-        result = await api.get('/api/products?page=0&size=50')
-      }
+      const params = new URLSearchParams({ page: '0', size: '50' })
+      if (query.trim()) params.set('q', query.trim())
+      if (categoryId) params.set('categoryId', categoryId)
+      if (minPrice) params.set('minPrice', minPrice)
+      if (maxPrice) params.set('maxPrice', maxPrice)
+      if (inStockOnly) params.set('inStock', 'true')
+      const result = await api.get<PageResponse<ProductResponse>>(`/api/products/filter?${params}`)
       setProducts(result.content)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load products')
@@ -65,6 +65,7 @@ export function ShopPage({ onNavigate }: { onNavigate: (route: Route) => void })
 
   useEffect(() => {
     load()
+    api.get<CategoryResponse[]>('/api/categories').then(setCategories, () => {}) // the shop works without them
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -100,8 +101,22 @@ export function ShopPage({ onNavigate }: { onNavigate: (route: Route) => void })
             placeholder="Product name or SKU"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            style={{ minWidth: 200 }}
+            style={{ width: 240 }}
           />
+          <CFormSelect
+            data-testid="shop-category"
+            label="Category"
+            value={categoryId}
+            onChange={(e) => setCategoryId(e.target.value)}
+            style={{ width: 180 }}
+          >
+            <option value="">All</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </CFormSelect>
           <CFormInput
             data-testid="shop-min-price"
             label="Min price"
@@ -157,7 +172,9 @@ export function ShopPage({ onNavigate }: { onNavigate: (route: Route) => void })
                   </CCardTitle>
                   <CCardText className="text-body-secondary mb-0" style={{ fontSize: 13 }}>
                     SKU {product.sku}
+                    {product.categoryName && ` · ${product.categoryName}`}
                   </CCardText>
+                  <Rating average={product.averageRating} count={product.reviewCount} />
                   <div className="d-flex align-items-center gap-2">
                     <strong>{money(product.price)}</strong>
                     {product.availableQuantity > 0 ? (
@@ -246,6 +263,7 @@ export function ShopPage({ onNavigate }: { onNavigate: (route: Route) => void })
               >
                 Add to cart
               </CButton>
+              <ProductReviews productId={selected.id} onChanged={load} />
             </CModalBody>
           </>
         )}

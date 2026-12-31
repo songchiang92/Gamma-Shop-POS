@@ -109,7 +109,7 @@ public class SecurityConfig {
                                 "/error"
                         ).permitAll()
                         // product browsing is public (read-only)
-                        .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/products/**", "/api/categories").permitAll()
                         // cart works for guests too (identified via X-Guest-Token header), but an expired
                         // or invalid access token gets 401 so the UI refreshes it instead of losing the cart
                         .requestMatchers("/api/cart/**").access((authentication, context) ->

@@ -118,12 +118,24 @@ New accounts are always `CUSTOMER`. Roles are seeded/managed in the DB, not via 
 | Method | Path | Query | Returns |
 |---|---|---|---|
 | GET | `/api/products` | `page`, `size` | page of `ProductResponse` (active products) |
-| GET | `/api/products/{id}` | – | `ProductResponse` `{ id, sku, name, description, price, slotQuantity, availableQuantity, active, images[], promotionCodes[], createdAt }` |
+| GET | `/api/products/{id}` | – | `ProductResponse` `{ id, sku, name, description, price, slotQuantity, availableQuantity, active, categoryId, categoryName, lowStockThreshold, lowStock, averageRating, reviewCount, images[], promotionCodes[], createdAt }` |
 | GET | `/api/products/search` | `q` (required), `page`, `size` | page of `ProductResponse` whose name, SKU or description contains `q` |
-| GET | `/api/products/filter` | `minPrice?`, `maxPrice?`, `inStock?` (bool), `page`, `size` | page of `ProductResponse` |
+| GET | `/api/products/filter` | `q?`, `categoryId?`, `minPrice?`, `maxPrice?`, `inStock?` (bool), `page`, `size` | page of `ProductResponse` matching all of them |
+| GET | `/api/products/{id}/reviews` | `page`, `size` | page of `ReviewResponse` `{ id, authorName, rating, comment, createdAt }`, newest first; `authorName` is the first name only |
+| GET | `/api/categories` | – | `[ { id, name } ]`, by name |
 
 `availableQuantity` = physical stock − quantity currently reserved by unpaid orders. `inStock=true`
 checks physical stock, so a fully reserved product still appears; `inStock=false` has no effect.
+
+---
+
+## Reviews — `/api/reviews` (User)
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| GET | `/api/reviews/products/{productId}` | – | `{ canReview, review }` for the caller; `review` is `null` if they haven't written one |
+| PUT | `/api/reviews/products/{productId}` | `{ rating (1 to 5), comment? (max 1000) }` | `ReviewResponse` — writes the caller's review or replaces it; `403` unless they have a `COMPLETED` order for the product |
+| DELETE | `/api/reviews/{id}` | – | `{ message }` — own review, or any review as ADMIN |
 
 ---
 
@@ -274,7 +286,8 @@ Group paid orders onto vans by delivery city.
 | Method | Path | Body | Returns |
 |---|---|---|---|
 | GET | `/api/admin/products` | `page`, `size` | page of `ProductResponse` (incl. inactive) |
-| POST | `/api/admin/products` | `{ sku, name, description?, price, slotQuantity, active? }` | `201` `ProductResponse` |
+| GET | `/api/admin/products/low-stock` | – | `ProductResponse[]` at or below their low-stock level, emptiest first |
+| POST | `/api/admin/products` | `{ sku, name, description?, price, slotQuantity, active?, categoryId?, lowStockThreshold? }` | `201` `ProductResponse` |
 | PUT | `/api/admin/products/{id}` | same as POST | `ProductResponse` |
 | DELETE | `/api/admin/products/{id}` | – | `{ message }` — if the product is in any order, it is deactivated instead of deleted; `message` says which |
 | PATCH | `/api/admin/products/{id}/slot` | `{ quantity (≥0) }` | `ProductResponse` — **set** absolute stock |
@@ -284,6 +297,21 @@ Group paid orders onto vans by delivery city.
 | PUT | `/api/admin/products/{id}/images/order` | `{ imageIds: [ ... ] }` | `ProductImageResponse[]` — reorders |
 
 Uploaded images are served from `/uploads/**` (Public).
+
+`lowStockThreshold` is 5 if left out when creating, and unchanged if left out when updating. Leaving out
+`categoryId` means no category.
+
+---
+
+## Category management — `/api/admin/categories` (Admin)
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| POST | `/api/admin/categories` | `{ name }` | `201` `{ id, name }`; `409` if the name is used |
+| PUT | `/api/admin/categories/{id}` | `{ name }` | `{ id, name }` |
+| DELETE | `/api/admin/categories/{id}` | – | `{ message }` — its products are kept, without a category |
+
+---
 
 ## Promotion management — `/api/admin/promotions` (Admin)
 

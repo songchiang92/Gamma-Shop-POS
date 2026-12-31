@@ -1,9 +1,13 @@
 package com.projectgamma.ecommerce.inventory;
 
+import com.projectgamma.ecommerce.notification.NotificationService;
 import com.projectgamma.ecommerce.order.Order;
 import com.projectgamma.ecommerce.order.OrderItem;
 import com.projectgamma.ecommerce.product.Product;
 import com.projectgamma.ecommerce.product.ProductRepository;
+import com.projectgamma.ecommerce.user.Role;
+import com.projectgamma.ecommerce.user.User;
+import com.projectgamma.ecommerce.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,6 +30,8 @@ public class InventoryService {
 
     private final InventoryReservationRepository reservationRepository;
     private final ProductRepository productRepository;
+    private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     @Value("${app.reservation.expiry-minutes}")
     private long reservationExpiryMinutes;
@@ -74,8 +80,20 @@ public class InventoryService {
         reservationRepository.saveAll(reservations);
         for (OrderItem item : order.getItems()) {
             Product product = item.getProduct();
+            boolean wasLow = product.isLowStock();
             product.setSlotQuantity(Math.max(0, product.getSlotQuantity() - item.getQuantity()));
             productRepository.save(product);
+            alertIfNewlyLow(product, wasLow);
+        }
+    }
+
+    /** Notifies every admin once, at the moment a product becomes low. wasLow: before the change. */
+    @Transactional
+    public void alertIfNewlyLow(Product product, boolean wasLow) {
+        if (!wasLow && product.isLowStock()) {
+            for (User admin : userRepository.findByRoleAndEnabledTrue(Role.ADMIN)) {
+                notificationService.lowStock(admin, product);
+            }
         }
     }
 

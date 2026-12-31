@@ -1,6 +1,7 @@
 package com.projectgamma.ecommerce.notification;
 
 import com.projectgamma.ecommerce.order.Order;
+import com.projectgamma.ecommerce.product.Product;
 import com.projectgamma.ecommerce.promotion.Promotion;
 import com.projectgamma.ecommerce.user.User;
 import lombok.RequiredArgsConstructor;
@@ -74,6 +75,14 @@ public class NotificationService {
         send(user, "ABANDONED_CART",
                 "You left " + itemCount + " item(s) in your cart",
                 "Your Gamma Shop cart is still waiting for you. Complete your checkout before items sell out!");
+    }
+
+    @Transactional
+    public void lowStock(User admin, Product product) {
+        send(admin, "LOW_STOCK",
+                "Low stock: " + product.getSku(),
+                product.getName() + " has " + product.getSlotQuantity() + " left. The alert level is "
+                        + product.getLowStockThreshold() + ".");
     }
 
     @Transactional

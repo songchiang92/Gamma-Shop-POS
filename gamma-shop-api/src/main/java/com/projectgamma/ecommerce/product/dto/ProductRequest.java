@@ -13,6 +13,8 @@ public record ProductRequest(
         String description,
         @NotNull @DecimalMin(value = "0.00") BigDecimal price,
         @Min(0) int slotQuantity,
-        Boolean active
+        Boolean active,
+        Long categoryId,
+        @Min(0) Integer lowStockThreshold
 ) {
 }

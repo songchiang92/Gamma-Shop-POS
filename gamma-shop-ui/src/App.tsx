@@ -13,6 +13,7 @@ import { AccessControlPage } from './pages/AccessControlPage'
 import { OrderQueuePage } from './pages/admin/OrderQueuePage'
 import { ShipmentsPage } from './pages/admin/ShipmentsPage'
 import { AuditPage } from './pages/admin/AuditPage'
+import { DashboardPage } from './pages/admin/DashboardPage'
 import { ProductsPage } from './pages/admin/ProductsPage'
 import { PromotionsPage } from './pages/admin/PromotionsPage'
 import { PaymentsPage } from './pages/admin/PaymentsPage'
@@ -47,6 +48,7 @@ function AppShell() {
     queue: user?.role !== 'STAFF' && user?.role !== 'ADMIN',
     shipments: user?.role !== 'STAFF' && user?.role !== 'ADMIN',
     audit: user?.role !== 'STAFF' && user?.role !== 'ADMIN',
+    dashboard: user?.role !== 'ADMIN',
     products: user?.role !== 'ADMIN',
     promotions: user?.role !== 'ADMIN',
     payments: user?.role !== 'ADMIN',
@@ -65,6 +67,7 @@ function AppShell() {
       {effectiveRoute === 'queue' && <OrderQueuePage />}
       {effectiveRoute === 'shipments' && <ShipmentsPage />}
       {effectiveRoute === 'audit' && <AuditPage />}
+      {effectiveRoute === 'dashboard' && <DashboardPage onNavigate={navigate} />}
       {effectiveRoute === 'products' && <ProductsPage />}
       {effectiveRoute === 'promotions' && <PromotionsPage />}
       {effectiveRoute === 'payments' && <PaymentsPage />}

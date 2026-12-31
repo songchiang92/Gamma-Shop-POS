@@ -45,8 +45,8 @@ test.describe('Browse products', () => {
   test('TC-SHOP-05 product details popup adds to the cart', async ({ page, shot }) => {
     await shop.search(cheap.name)
     await shop.openProductModal(cheap.id)
-    await shot('details popup')
     await expect(shop.popup).toContainText(cheap.sku)
+    await shot('details popup')
     await shop.addToCartFromModal(cheap.id)
     await shop.goToCart()
     await expect(new CartPage(page, shot).row(cheap.id)).toContainText('3.21')

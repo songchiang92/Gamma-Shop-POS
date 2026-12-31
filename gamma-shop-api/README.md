@@ -77,17 +77,9 @@ In IntelliJ this isn't needed — set **Project Structure → SDK → 21** (or 1
 
 ## 3. Setup, step by step
 
-### Step 1 — Create the database
-1. Open **MySQL Workbench** and connect to your local server.
-2. `File → Open SQL Script…` and pick `sql/schema.sql` from this project.
-3. Press the **lightning bolt** (Execute). This creates the `gamma_shop` database,
-   all 20 tables, indexes, 4 sample products and the `WELCOME10` promotion.
-   ⚠️ The script starts with `DROP DATABASE IF EXISTS gamma_shop;` — running it again wipes the data.
-
-   Already have a `gamma_shop` database from before and don't want to wipe it? Run
-   `sql/002_add_shipments.sql` instead — it only adds the address/shipment columns and
-   tables added for delivery routing, without touching existing data. See
-   `DATABASE_SETUP.md` for details.
+### Step 1 — Start MySQL
+Make sure your MySQL server is running. The API creates the `gamma_shop` database and its tables by
+itself when it starts, and updates an existing one without losing data. See `DATABASE_SETUP.md`.
 
 ### Step 2 — Open the project in IntelliJ
 1. `File → Open…` and select the **`pom.xml`** file → choose **Open as Project**.
@@ -158,7 +150,7 @@ the account and merges the cart, then checkout as normal.
 gamma-shop-api/
 ├── pom.xml                  Maven build file: lists every library (Spring Boot, MySQL
 │                            driver, JWT, Lombok, Swagger, OpenPDF) and how to build.
-├── sql/schema.sql           Run once in MySQL Workbench: creates DB, tables, sample data.
+├── src/main/resources/db/migration/   Database changes, run in order by Flyway at startup.
 ├── requests.http            Ready-made API calls for IntelliJ's HTTP client.
 └── src/main/
     ├── resources/application.yml   All configuration (DB password, JWT secret, timeouts...).
@@ -233,7 +225,7 @@ you can read them all:
 
 - **`Access denied for user 'root'@'localhost'`** — wrong `DB_PASSWORD` in `.env.properties`.
 - **`Could not resolve placeholder 'JWT_SECRET'`** (or another name) — `.env.properties` is missing or incomplete (Step 3).
-- **`Unknown database 'gamma_shop'`** — Step 1 (schema.sql) was skipped.
+- **Flyway errors at startup** — see the troubleshooting table in `DATABASE_SETUP.md`.
 - **`Public Key Retrieval is not allowed`** — keep `allowPublicKeyRetrieval=true` in the JDBC URL (already set).
 - **`Port 8080 was already in use`** — change `server.port` in `application.yml` (e.g. 8081).
 - **Red errors on `getX()`/`builder()` in IntelliJ** — Lombok annotation processing is off (Step 2.3).

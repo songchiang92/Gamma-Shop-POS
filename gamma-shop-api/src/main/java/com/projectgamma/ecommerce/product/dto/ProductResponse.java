@@ -13,6 +13,12 @@ public record ProductResponse(
         int slotQuantity,
         int availableQuantity,
         boolean active,
+        Long categoryId,
+        String categoryName,
+        int lowStockThreshold,
+        boolean lowStock,
+        Double averageRating,
+        long reviewCount,
         List<ProductImageResponse> images,
         List<String> promotionCodes,
         LocalDateTime createdAt

@@ -10,6 +10,7 @@ import {
   CForm,
   CFormCheck,
   CFormInput,
+  CFormSelect,
   CFormTextarea,
   CSpinner,
   CTable,
@@ -20,9 +21,19 @@ import {
   CTableRow,
 } from '@coreui/react-pro'
 import { api, imageUrl, money } from '../../api/client'
-import type { PageResponse, ProductRequest, ProductResponse } from '../../api/types'
+import type { CategoryResponse, PageResponse, ProductRequest, ProductResponse } from '../../api/types'
+import { CategoriesCard } from '../../components/CategoriesCard'
 
-const emptyForm: ProductRequest = { sku: '', name: '', description: '', price: '0.00', slotQuantity: 0, active: true }
+const emptyForm: ProductRequest = {
+  sku: '',
+  name: '',
+  description: '',
+  price: '0.00',
+  slotQuantity: 0,
+  active: true,
+  categoryId: null,
+  lowStockThreshold: 5,
+}
 const MAX_IMAGES = 5
 
 const removeButtonStyle: CSSProperties = {
@@ -48,6 +59,7 @@ interface StagedImage {
 
 export function ProductsPage() {
   const [products, setProducts] = useState<ProductResponse[]>([])
+  const [categories, setCategories] = useState<CategoryResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -69,8 +81,14 @@ export function ProductsPage() {
     setLoading(true)
     setError(null)
     try {
-      const data = await api.get<PageResponse<ProductResponse>>('/api/admin/products?page=0&size=100')
+      const [data, allCategories] = await Promise.all([
+        api.get<PageResponse<ProductResponse>>('/api/admin/products?page=0&size=100'),
+        api.get<CategoryResponse[]>('/api/categories'),
+      ])
       setProducts(data.content)
+      setCategories(allCategories)
+      // the category chosen in the form may just have been deleted
+      setForm((f) => (allCategories.some((c) => c.id === f.categoryId) ? f : { ...f, categoryId: null }))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load products')
     } finally {
@@ -91,6 +109,8 @@ export function ProductsPage() {
       price: product.price,
       slotQuantity: product.slotQuantity,
       active: product.active,
+      categoryId: product.categoryId,
+      lowStockThreshold: product.lowStockThreshold,
     })
     setSelected(product)
     setSlotValue(String(product.slotQuantity))
@@ -294,7 +314,7 @@ export function ProductsPage() {
                 required
                 value={form.price}
                 onChange={(e) => setForm({ ...form, price: e.target.value })}
-                style={{ width: 140 }}
+                style={{ width: 110 }}
               />
               <CFormInput
                 data-testid="product-form-slot-quantity"
@@ -303,8 +323,32 @@ export function ProductsPage() {
                 required
                 value={form.slotQuantity}
                 onChange={(e) => setForm({ ...form, slotQuantity: Number(e.target.value) })}
-                style={{ width: 200 }}
+                style={{ width: 90 }}
               />
+              <CFormInput
+                data-testid="product-form-low-stock"
+                label="Low-stock alert at"
+                type="number"
+                min={0}
+                required
+                value={form.lowStockThreshold}
+                onChange={(e) => setForm({ ...form, lowStockThreshold: Number(e.target.value) })}
+                style={{ width: 80 }}
+              />
+              <CFormSelect
+                data-testid="product-form-category"
+                label="Category"
+                value={form.categoryId ?? ''}
+                onChange={(e) => setForm({ ...form, categoryId: e.target.value ? Number(e.target.value) : null })}
+                style={{ width: 170 }}
+              >
+                <option value="">None</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </CFormSelect>
               <CFormCheck
                 data-testid="product-form-active"
                 label="Active"
@@ -326,6 +370,8 @@ export function ProductsPage() {
         </CCardBody>
       </CCard>
 
+      <CategoriesCard categories={categories} onChanged={load} />
+
       {loading ? (
         <CSpinner />
       ) : (
@@ -335,6 +381,7 @@ export function ProductsPage() {
               <CTableHeaderCell>ID</CTableHeaderCell>
               <CTableHeaderCell>Name</CTableHeaderCell>
               <CTableHeaderCell>SKU</CTableHeaderCell>
+              <CTableHeaderCell>Category</CTableHeaderCell>
               <CTableHeaderCell>Price</CTableHeaderCell>
               <CTableHeaderCell>Stock</CTableHeaderCell>
               <CTableHeaderCell>Status</CTableHeaderCell>
@@ -347,8 +394,11 @@ export function ProductsPage() {
                 <CTableDataCell className="text-body-secondary">{p.id}</CTableDataCell>
                 <CTableDataCell>{p.name}</CTableDataCell>
                 <CTableDataCell>{p.sku}</CTableDataCell>
+                <CTableDataCell>{p.categoryName ?? '-'}</CTableDataCell>
                 <CTableDataCell>{money(p.price)}</CTableDataCell>
-                <CTableDataCell>{p.availableQuantity}</CTableDataCell>
+                <CTableDataCell>
+                  {p.availableQuantity} {p.lowStock && <CBadge color="warning">Low stock</CBadge>}
+                </CTableDataCell>
                 <CTableDataCell>
                   <CBadge color={p.active ? 'success' : 'secondary'}>{p.active ? 'Active' : 'Inactive'}</CBadge>
                 </CTableDataCell>

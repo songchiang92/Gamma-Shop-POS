@@ -32,6 +32,11 @@ public class AdminProductController {
         return productService.listAllProducts(PageRequest.of(page, size));
     }
 
+    @GetMapping("/low-stock")
+    public List<ProductResponse> lowStock() {
+        return productService.lowStockProducts();
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ProductResponse create(@Valid @RequestBody ProductRequest request) {

@@ -70,3 +70,32 @@ code {
   background: var(--bg-subtle);
   color: var(--text-h);
 }
+
+/* Charts: colours checked for contrast against the card in each theme */
+:root {
+  --chart-series: #257de0;
+  --chart-grid: #e7e7e7;
+  --chart-axis: #c2c2c2;
+}
+
+html[data-coreui-theme='dark'] {
+  --chart-series: #338ced;
+  --chart-grid: #323a49;
+  --chart-axis: #5a6377;
+}
+
+.chart-label {
+  font-size: 12px;
+  fill: var(--cui-secondary-color, var(--text));
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-tooltip {
+  position: absolute;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  font-size: 13px;
+  pointer-events: none;
+}

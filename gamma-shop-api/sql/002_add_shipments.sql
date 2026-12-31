@@ -7,8 +7,8 @@
 -- Safe to run once; running it again will error on "column already exists" /
 -- "table already exists" (harmless - it means it's already applied).
 --
--- If you're setting up the database for the first time instead, just run
--- sql/schema.sql - it already includes everything in this file.
+-- Only for databases made before shipments existed. Run it once, before starting the API.
+-- New databases don't need it: Flyway creates everything (src/main/resources/db/migration).
 -- ============================================================================
 
 USE gamma_shop;

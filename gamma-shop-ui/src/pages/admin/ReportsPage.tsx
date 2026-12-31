@@ -18,6 +18,7 @@ import {
   CTableRow,
 } from '@coreui/react-pro'
 import { api, money } from '../../api/client'
+import { localDay } from '../../dates'
 
 type ReportKind = 'daily' | 'monthly' | 'products' | 'top' | 'revenue'
 
@@ -44,8 +45,8 @@ interface RevenueRow {
   net: string
 }
 
-const today = new Date().toISOString().slice(0, 10)
-const monthAgo = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10)
+const today = localDay()
+const monthAgo = localDay(30)
 
 function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob)

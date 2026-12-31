@@ -1,0 +1,24 @@
+name: Set up JDK 21 for Maven
+description: Installs JDK 21 and the toolchains.xml entry that pom.xml requires.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '21'
+        cache: maven
+    - name: Write Maven toolchains.xml
+      shell: bash
+      run: |
+        mkdir -p ~/.m2
+        cat > ~/.m2/toolchains.xml <<EOF
+        <?xml version="1.0" encoding="UTF-8"?>
+        <toolchains>
+          <toolchain>
+            <type>jdk</type>
+            <provides><version>21</version></provides>
+            <configuration><jdkHome>${JAVA_HOME}</jdkHome></configuration>
+          </toolchain>
+        </toolchains>
+        EOF

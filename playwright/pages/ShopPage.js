@@ -1,6 +1,6 @@
 const { expect } = require('@playwright/test')
 const { BasePage } = require('./BasePage')
-const { safeClick, safeFill, safeCheck } = require('../utils/safeAction')
+const { safeClick, safeFill, safeCheck, safeSelect } = require('../utils/safeAction')
 
 class ShopPage extends BasePage {
   async waitLoaded() {
@@ -46,6 +46,7 @@ class ShopPage extends BasePage {
   async openProductModal(id) {
     await safeClick(this.card(id).getByRole('heading').first(), `product ${id} title`)
     await expect(this.byTestId(`product-modal-add-to-cart-${id}`)).toBeVisible()
+    await expect(this.page.locator('.modal.show'), 'the popup has faded in').toHaveCSS('opacity', '1')
   }
 
   async addToCartFromModal(id) {
@@ -74,6 +75,41 @@ class ShopPage extends BasePage {
 
   get noMatches() {
     return this.page.getByText('No products match.')
+  }
+
+  async chooseCategory(name) {
+    await safeSelect(this.byTestId('shop-category'), { label: name }, 'shop-category')
+  }
+
+  async apply() {
+    await safeClick(this.byTestId('shop-filter-apply'), 'shop-filter-apply')
+  }
+
+  /** The reviews part of the details popup. */
+  get reviews() {
+    return this.byTestId('product-reviews')
+  }
+
+  /** The posted reviews, without the form (which holds the same text while typing). */
+  get reviewList() {
+    return this.byTestId(/^review-\d+$/)
+  }
+
+  get reviewForm() {
+    return this.byTestId('review-submit')
+  }
+
+  async review({ rating, comment }) {
+    await safeSelect(this.byTestId('review-rating'), String(rating), 'review-rating')
+    await safeFill(this.byTestId('review-comment'), comment, 'review-comment')
+    await safeClick(this.reviewForm, 'review-submit')
+  }
+
+  /** Deletes the first review shown. The prompt is accepted by the automatic fixture. */
+  async deleteReview() {
+    const button = this.reviews.locator('[data-testid^="review-delete-"]').first()
+    await safeClick(button, 'review-delete')
+    await expect(button).toHaveCount(0)
   }
 
   get popup() {

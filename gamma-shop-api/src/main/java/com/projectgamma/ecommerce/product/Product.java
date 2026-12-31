@@ -1,8 +1,10 @@
 package com.projectgamma.ecommerce.product;
 
+import com.projectgamma.ecommerce.category.Category;
 import com.projectgamma.ecommerce.promotion.Promotion;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.Formula;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -37,11 +39,20 @@ public class Product {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id")
+    private Category category;
+
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal price;
 
     @Column(name = "slot_quantity", nullable = false)
     private int slotQuantity;
+
+    /** Admins are alerted when the stock falls to this number or below. */
+    @Builder.Default
+    @Column(name = "low_stock_threshold", nullable = false)
+    private int lowStockThreshold = 5;
 
     @Builder.Default
     @Column(nullable = false)
@@ -56,11 +67,22 @@ public class Product {
     @ManyToMany(mappedBy = "products")
     private Set<Promotion> promotions = new HashSet<>();
 
+    /** Read-only, worked out by the database. Null until there is a review. */
+    @Formula("(select avg(r.rating) from reviews r where r.product_id = id)")
+    private Double averageRating;
+
+    @Formula("(select count(*) from reviews r where r.product_id = id)")
+    private Long reviewCount;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    public boolean isLowStock() {
+        return active && slotQuantity <= lowStockThreshold;
+    }
 
     @PrePersist
     void onCreate() {

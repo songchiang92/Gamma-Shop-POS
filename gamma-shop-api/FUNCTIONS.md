@@ -19,7 +19,7 @@ requests to these functions. The web frontend (`gamma-shop-ui`) is not covered.
 |---|---|
 | [Authentication](#authentication) | `AuthService` |
 | [Accounts](#accounts) | `UserService` |
-| [Products](#products) | `ProductService`, `ProductImageService` |
+| [Products](#products) | `ProductService`, `ProductImageService`, `CategoryService`, `ReviewService` |
 | [Cart](#cart) | `CartService` |
 | [Promotions](#promotions) | `PromotionService` |
 | [Orders](#orders) | `OrderService`, `InvoiceService` |
@@ -93,8 +93,9 @@ CartService.addProduct
 | `listProducts(Pageable)` | Pages through active products. | – |
 | `getProduct(id)` | Returns one active product. | 404 missing or inactive |
 | `searchProducts(q, Pageable)` | Finds active products whose name, SKU or description contains `q`, ignoring case. | – |
-| `filterProducts(minPrice, maxPrice, inStock, Pageable)` | Filters active products by price. `inStock = true` keeps products with physical stock above 0, even if all of it is reserved. `false` and `null` do nothing. | – |
+| `filterProducts(q, categoryId, minPrice, maxPrice, inStock, Pageable)` | Finds active products matching every filter given. `q` works as in `searchProducts`. `inStock = true` keeps products with physical stock above 0, even if all of it is reserved; `false` and `null` have no effect. | – |
 | `listAllProducts(Pageable)` | Pages through all products, including inactive ones. | – |
+| `lowStockProducts()` | Active products at or below their low-stock level, emptiest first. | – |
 | `createProduct(ProductRequest)` | Adds a product. Active unless `active` is `false`. | 409 SKU already used |
 | `updateProduct(id, ProductRequest)` | Replaces the product's details, including stock. Leaving out `active` keeps its current value. | 404; 409 SKU belongs to another product |
 | `deleteProduct(id)` | Deletes the product, or deactivates it if it appears in any order. Returns a message saying which happened. | 404 |
@@ -108,6 +109,26 @@ CartService.addProduct
 | `uploadImage(productId, file, sortOrder)` | Saves the file in `app.uploads.dir/products` under a generated name and links it to the product. | 404; 400 empty file, not an image type, or already 5 images; 500 file could not be saved |
 | `deleteImage(productId, imageId)` | Removes the database row and the file. If the file can't be deleted, it logs a warning and continues. | 404; 400 image belongs to another product |
 | `updateImageOrder(productId, imageIds)` | Sets each image's order from its position in the list. IDs that don't belong to the product are ignored. | – |
+
+### `category/CategoryService.java`
+
+| Function | What it does | Fails with |
+|---|---|---|
+| `list()` | All categories by name. | – |
+| `create(name)`, `rename(id, name)` | Names are unique, ignoring case. | 404; 409 name already used |
+| `delete(id)` | Deletes the category. Its products are kept, without a category. | 404 |
+
+### `review/ReviewService.java`
+
+| Function | What it does | Fails with |
+|---|---|---|
+| `list(productId, Pageable)` | Reviews of an active product, newest first. | 404 |
+| `mine(user, productId)` | The caller's review, and whether they may write one. | – |
+| `save(user, productId, request)` | Writes or replaces the caller's one review of the product. They need a `COMPLETED` order for it. | 403 no completed order; 404 |
+| `delete(user, reviewId)` | Deletes the caller's own review. Admins can delete any. | 403 someone else's; 404 |
+
+The average rating and number of reviews are worked out by the database when a product is loaded
+(`@Formula` in `Product`), so nothing has to keep them up to date.
 
 ---
 
@@ -237,6 +258,10 @@ paying does.
 | `activeReservationCount(order)` | Counts the order's active reservations. |
 | `releaseExpiredReservations()` | Scheduled. Releases reservations past their expiry time. |
 
+**Low-stock alerts.** `alertIfNewlyLow(product, wasLow)` sends every admin a `LOW_STOCK` notification when
+a product goes from above its level to at or below it: after a payment, a stock change or an edit. It
+does not repeat while the product stays low. Physical stock counts, not what unpaid orders reserve.
+
 ---
 
 ## Payments
@@ -339,9 +364,11 @@ Every notification is saved in the `notifications` table. Emails are only sent w
 | Guest | `START_GUEST_SESSION`, and the cart actions below with "Guest:" in the details |
 | Customer: cart | `ADD_TO_CART`, `UPDATE_CART`, `REMOVE_FROM_CART`, `CLEAR_CART`, `MERGE_GUEST_CART` |
 | Customer: orders | `ORDER_CREATED`, `ORDER_CANCELLED`, `START_PAYMENT`, `RETRY_PAYMENT`, `PAYMENT_SUCCESS`, `PAYMENT_FAILED`, `REFUND_REQUESTED` |
+| Customer: reviews | `WRITE_REVIEW`, `UPDATE_REVIEW`, `DELETE_REVIEW` (also when an admin removes one) |
 | Staff: orders | `ASSIGNED_TO_STAFF`, `STATUS_PROCESSING`, `STATUS_PACKED`, `STATUS_SHIPPED`, `STATUS_COMPLETED`, `ORDER_CANCELLED`, `SHIPPING_ADDRESS_UPDATED`, `NOTE_ADDED`, `DOWNLOAD_INVOICE` |
 | Staff: vans | `CREATE_VAN`, `LOAD_VAN`, `UNLOAD_VAN`, `CHANGE_VAN_CAPACITY`, `DISPATCH_VAN`, `CANCEL_VAN` |
 | Admin: products | `CREATE_PRODUCT`, `UPDATE_PRODUCT`, `DELETE_PRODUCT`, `SET_STOCK`, `RESTOCK`, `UPLOAD_PRODUCT_IMAGE`, `DELETE_PRODUCT_IMAGE`, `REORDER_PRODUCT_IMAGES` |
+| Admin: categories | `CREATE_CATEGORY`, `RENAME_CATEGORY`, `DELETE_CATEGORY` |
 | Admin: promotions | `CREATE_PROMOTION`, `UPDATE_PROMOTION`, `DELETE_PROMOTION`, `ADD_PROMOTION_PRODUCT`, `REMOVE_PROMOTION_PRODUCT`, `NOTIFY_PROMOTION` |
 | Admin: other | `ORDER_REFUNDED`, `REFUND_REJECTED`, `DISABLE_ACCOUNT`, `RECONCILE_PAYMENTS`, `EXPORT_REPORT` |
 

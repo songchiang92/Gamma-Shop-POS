@@ -86,3 +86,26 @@ Functions that no screen uses, called directly. There are no screenshots.
 
 - As a customer: refused (403)
 - Signed out: refused (401)
+
+## TC-API-08 list and search products directly
+
+**Steps**
+
+1. Create a product
+2. Ask the API for a list of one product
+3. Search the API for the product's SKU
+
+**Expected result**
+
+- The list has one product
+- The search finds only that product
+
+## TC-API-09 staff cannot change categories
+
+**Steps**
+
+1. As staff, ask the API to add a category
+
+**Expected result**
+
+- The request is refused
