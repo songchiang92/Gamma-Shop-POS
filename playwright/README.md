@@ -1,94 +1,153 @@
-# Gamma Shop — Playwright end-to-end tests
+# Gamma Shop: Playwright tests
 
-Drives the real **gamma-shop-ui** against the real **gamma-shop-api** and walks every
-spreadsheet function through the browser, for **customer**, **staff** and **back office**.
+Browser tests, in JavaScript, for every function of the shop. They use the real UI, API and
+database, and take screenshots along the way so you can see what each action changes.
 
-## What it covers
+## Run the tests
 
-| Spec | Roles | Flow |
-|---|---|---|
-| `full-purchase-to-refund.spec.js` | customer → staff → admin | register → browse/search/filter → product popup → cart + `WELCOME10` → checkout with address → pay via mock gateway → request refund → **(staff)** find in queue → assign → PROCESSING → packed → note → route onto a van → dispatch (→ SHIPPED) → completed → invoice PDF → **(admin)** approve refund → reconcile payments → verify in **audit log** + **revenue report** |
-| `customer-guest-and-account.spec.js` | guest → customer | browse as guest → build cart → register at checkout (cart carries over) → place order → cancel while unpaid → update profile → read notifications → request password reset |
-| `admin-catalogue.spec.js` | admin | create product → set/restock stock → create promotion → target a product → broadcast → run + export a report → view access-control matrix + users → delete promotion + product |
-
-## Prerequisites
-
-1. **MySQL** running with the `gamma_shop` schema loaded (`gamma-shop-api/sql/schema.sql`)
-   and the demo users seeded (default `app.seed.enabled: true`).
-2. **API** running: `../gamma-shop-api` → `http://localhost:8080`.
-3. **UI** running: `cd ../gamma-shop-ui && npm run dev` → `http://localhost:5173`.
-4. Install this project once:
-
-   ```bash
-   npm install
-   npm run install:browsers   # downloads the Chromium build Playwright uses
-   ```
-
-## Run
+First time only:
 
 ```bash
-npm test                 # headless, all specs
-npm run test:headed      # watch it in a real browser
-npm run test:ui          # Playwright's interactive UI mode
-npm run report           # open the HTML report after a run
-
-# point at a UI on another host/port:
-BASE_URL=http://localhost:4173 npm test
+npm install
+npm run install:browsers
 ```
 
-Tests run **serially with one worker** — `full-purchase-to-refund` moves a single order
-through three roles and shares database state, so parallelism would corrupt it.
+**Recommended: on a temporary database.** This builds and starts the app, runs the tests, then
+stops the app and deletes the temporary database. Your own shop data is not touched.
 
-## Screenshots
-
-`shot('label')` (the `shot` fixture) takes a numbered, full-page screenshot and attaches it
-to the HTML report. They are also written to:
-
-```
-screenshots/<test-title>/01-<label>.png, 02-<label>.png, ...
+```bash
+npm run test:isolated                       # everything
+npm run test:isolated -- tests/cart         # one feature
+npm run test:isolated -- -g TC-CART-01      # one test case
 ```
 
-Screenshots are taken **before every navigation to another page**, **after every popup /
-modal / confirm-dialog interaction**, and **on the final verification screen** of each spec.
+It needs MySQL running, `gamma-shop-api/.env.properties` (see the API README), and ports 8080
+and 5173 free, so stop the API and UI first.
 
-## Structure
+**On an app you already started.** Useful for watching or debugging. The test customers, orders,
+products and vans stay in that database, and one test sends a promotion notice to every customer
+in it, so never point this at a live shop.
+
+```bash
+npm test                                    # everything, no browser window
+npm run test:headed -- tests/orders         # watch one feature
+npm run test:ui                             # Playwright's interactive mode
+```
+
+The API limits logins to 30 a minute. The helpers wait when they reach the limit, but logins made
+on screen can fail, so start the API with `AUTH_REQUESTS_PER_MINUTE=1000` for a full run.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `BASE_URL` | `http://localhost:5173` | Where the UI is |
+| `API_URL` | `http://localhost:8080` | Where the API is. The UI itself always uses port 8080 |
+| `WORKERS` | 1 (`test:isolated`: up to 6) | How many tests run at once |
+| `STEP_DELAY_MS` | 300 (`test:isolated`: 50) | Pause after each click or entry |
+
+## See the results
+
+- `npm run report` opens the report, with each test's screenshots in order.
+- The same pictures are in `screenshots/<feature>/<file>/<test>/`, numbered in order.
+- A failed test also has a video and a trace in `test-results/`. After a failed
+  `test:isolated` run, `test-results/api.log` holds the API's log.
+- The end of a run lists any API endpoints that no test used.
+
+Screenshots are taken:
+
+- **before moving to another page** (`before-nav-to-cart`),
+- **before and after a change** (`before-cancel`, `after-cancel`),
+- at the end of every test (`final-screen`).
+
+Each run replaces the pictures of the tests it runs. None of this output is committed to Git.
+
+## What is tested
+
+The steps and expected results of every test are written out in [`test-cases/`](test-cases/README.md),
+one document per script. Both use the same IDs, such as `TC-CART-01`.
+
+| Folder in `tests/` | Role | Functions |
+|---|---|---|
+| `auth` | everyone | Register, duplicate email, log in per role, wrong password, log out, reset password, guest cart kept after registering, session renewal, disabled account signed out |
+| `shop` | everyone | Search by name and SKU, filter by price and stock, details popup, out-of-stock products, light/dark mode |
+| `cart` | customer | Change quantity, remove item, clear cart, check stock, promotion code, total preview, required address, place order |
+| `orders` | customer | List, details, cancel and release stock |
+| `payments` | customer, admin | Pay, failed payment and retry, reconcile |
+| `profile` | customer | Update profile, notifications, delete account, account with orders disabled instead |
+| `order-queue` | staff | Filter, pending only, refresh, assign, every status, refused status change, cancel, correct address, notes, invoice PDF |
+| `shipments` | staff | Create van, load, select by city, capacity, remove order, dispatch and history, cancel van |
+| `audit` | staff | Order history, user actions |
+| `products` | admin | Create, edit, duplicate SKU, set and add stock, photos, delete, hide a product that was ordered |
+| `promotions` | admin | Create, edit, add and remove products, notify customers, delete |
+| `refunds` | customer, admin | Request, approve, reject |
+| `reports` | admin | All five reports, top-product limit, CSV and PDF export |
+| `access-control` | all | Menu for each role, disable an account |
+| `journeys` | all | One order from registration to refund, across all roles |
+| `api-only` | n/a | API functions that have no screen, and refusal of callers without the right role. No screenshots |
+
+Not tested: the scheduled background jobs, email sending, and a payment message signed
+correctly by an outside gateway (only a wrongly signed one; the mock gateway covers success).
+
+## Where things are
 
 ```
 playwright/
-├── playwright.config.js       one Chromium project, serial, baseURL from BASE_URL
+├── test-cases/<feature>/*.test-case.md   the written test cases, one per script
+├── tests/<feature>/*.spec.js   the scripts
+├── pages/*.js                  one file per screen: its buttons, fields and actions
 ├── utils/
-│   ├── safeAction.js          safeClick / safeFill / safeSelect / safeCheck
-│   ├── fixtures.js            `test` with the shot() + auto-accept-dialog fixtures
-│   └── accounts.js            demo credentials + freshCustomer()
-├── pages/                     Page Object Model — one class per screen
-│   ├── BasePage.js            test-id lookup, nav bar, logout, id-by-prefix helpers
-│   ├── Shell.js               BasePage with no extras (for nav-only steps)
-│   ├── AuthPage.js  ShopPage.js  CartPage.js  OrdersPage.js  ProfilePage.js
-│   ├── OrderQueuePage.js  ShipmentsPage.js  AuditPage.js
-│   └── ProductsPage.js  PromotionsPage.js  RefundsPage.js  PaymentsPage.js
-│       ReportsPage.js  AccessControlPage.js
-└── tests/                     the three specs above
+│   ├── fixtures.js             shot(), change(), openAs()
+│   ├── apiClient.js            prepares data quickly (a paid order, a loaded van, ...)
+│   ├── safeAction.js           checks a control is ready before using it
+│   └── coverage.js             records which API endpoints were used
+└── scripts/
+    ├── run-isolated.js         the temporary-database run
+    └── check-test-cases.js     checks that tests and test cases match
 ```
 
-### `safeAction.js`
+**Tests never look up a button or field themselves; that belongs in `pages`.** When a screen
+changes, you update its one file in `pages` and the tests stay the same.
 
-Every interaction goes through one of `safeClick`, `safeFill`, `safeSelect`, `safeCheck`.
-Each one:
+| Screen | Page file |
+|---|---|
+| Header and menu (shared by all) | `BasePage.js` |
+| Log in, register, guest, forgot password | `AuthPage.js` |
+| Browse products | `ShopPage.js` |
+| Cart & checkout | `CartPage.js` |
+| My orders | `OrdersPage.js` |
+| Profile & notifications | `ProfilePage.js` |
+| Order queue | `OrderQueuePage.js` |
+| Shipments | `ShipmentsPage.js` |
+| Audit log | `AuditPage.js` |
+| Access control | `AccessControlPage.js` |
+| Products | `ProductsPage.js` |
+| Promotions | `PromotionsPage.js` |
+| Payments | `PaymentsPage.js` |
+| Refunds | `RefundsPage.js` |
+| Reports | `ReportsPage.js` |
 
-1. **verifies the locator is present** — attached (`toHaveCount(1)`), `toBeVisible()`,
-   `toBeEnabled()` — with a labelled error message, *before* interacting;
-2. performs the action;
-3. waits **0.3 s** (`STEP_DELAY_MS`) so the run is watchable and the DOM settles.
+## Add a test
 
-Page objects target elements by the `data-testid` attributes the UI already ships (e.g.
-`nav-queue`, `add-to-cart-<id>`, `queue-update-status`, `refund-approve-<id>`).
+1. Give the control a `data-testid` in the UI. For repeated rows, end it with the id.
+2. Add the control or action to its file in `pages`.
+3. Write the test in the folder of its feature, with the next free test case ID:
 
-## Notes / assumptions
+```js
+const { test, expect } = require('../../utils/fixtures')
+const { OrdersPage } = require('../../pages/OrdersPage')
+const { pendingOrder } = require('../../utils/apiClient')
 
-- "Theoretical" end-to-end: it assumes a fresh-ish DB. Re-runs are self-contained where
-  possible (each run registers a new unique customer), but seeded stock is finite — reload
-  `schema.sql` if products run out.
-- `window.confirm()` prompts (delete account/product/promotion, disable user, dispatch/cancel
-  van) are **auto-accepted** by the `autoDialog` fixture.
-- The mock payment gateway is exercised through the UI buttons
-  (*Simulate payment success/failure*), not a real card page.
+test('TC-ORDERS-03 cancel an unpaid order', async ({ page, shot, openAs, change }) => {
+  const { customer, order } = await pendingOrder()  // prepare
+  const orders = new OrdersPage(page, shot)
+  await openAs(customer)                            // open the app logged in
+  await orders.navTo('orders', 'My orders')         // screenshot, then change page
+  await orders.openDetails(order.id)
+  await change('cancel', () => orders.cancelOrder(order.id))  // before and after pictures
+  await expect(orders.detail(order.id)).toContainText('CANCELLED')
+})
+```
+
+4. Describe it under the same ID and title in `test-cases`, then run `npm run check:test-cases`.
+
+Let each test create its own data, because tests run at the same time in any order.
+Confirmation prompts are accepted automatically.

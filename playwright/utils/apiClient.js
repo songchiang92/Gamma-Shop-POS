@@ -4,6 +4,8 @@
  *
  * Override the API URL with API_URL=http://host:port (defaults to :8080).
  */
+const { record } = require('./coverage')
+
 const API = process.env.API_URL || 'http://localhost:8080'
 
 const ADMIN = { email: 'admin@gammashop.local', password: 'Admin123!' }
@@ -14,19 +16,38 @@ function uid() {
   return `${Date.now()}${Math.floor(Math.random() * 1000)}`
 }
 
-async function req(path, { method = 'GET', token, guestToken, body } = {}) {
-  const headers = {}
+/** Sends a request and returns { status, body } without throwing on errors. */
+async function raw(path, { method = 'GET', token, guestToken, body, headers: extra } = {}) {
+  const headers = { ...extra }
   if (token) headers.Authorization = `Bearer ${token}`
   if (guestToken) headers['X-Guest-Token'] = guestToken
   if (body !== undefined) headers['Content-Type'] = 'application/json'
-  const res = await fetch(`${API}${path}`, {
+  const send = () => fetch(`${API}${path}`, {
     method,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
+  record('api', method, path)
+  let res = await send()
+  if (res.status === 429) {
+    // the API limits logins and registrations per minute; wait as told, then try once more
+    await new Promise((resolve) => setTimeout(resolve, Number(res.headers.get('retry-after') || 60) * 1000))
+    res = await send()
+  }
   const text = await res.text()
-  if (!res.ok) throw new Error(`${method} ${path} -> ${res.status}: ${text}`)
-  return text ? JSON.parse(text) : undefined
+  let parsed = text
+  try {
+    parsed = text ? JSON.parse(text) : undefined
+  } catch {
+    // not JSON (a file, for example)
+  }
+  return { status: res.status, body: parsed }
+}
+
+async function req(path, options = {}) {
+  const { status, body } = await raw(path, options)
+  if (status >= 400) throw new Error(`${options.method || 'GET'} ${path} -> ${status}: ${JSON.stringify(body)}`)
+  return body
 }
 
 // ---------- auth ----------
@@ -48,8 +69,10 @@ async function login(email, password) {
   return { email, token: auth.accessToken, refreshToken: auth.refreshToken, user: auth.user }
 }
 
-const adminSession = () => login(ADMIN.email, ADMIN.password)
-const staffSession = () => login(STAFF.email, STAFF.password)
+// one login per worker is enough: access tokens last 30 minutes
+const cached = {}
+const adminSession = () => (cached.admin ??= login(ADMIN.email, ADMIN.password))
+const staffSession = () => (cached.staff ??= login(STAFF.email, STAFF.password))
 const customerSession = () => login(CUSTOMER.email, CUSTOMER.password)
 
 async function guestSession() {
@@ -146,10 +169,10 @@ async function loadVan(staffToken, vanId, orderId) {
 
 // ---------- composed preconditions ----------
 
-/** A fresh customer with one item in their cart, nothing ordered yet. */
+/** A fresh customer with one product (made for this test) in their cart, nothing ordered yet. */
 async function customerWithCart(quantity = 2) {
   const customer = await registerCustomer()
-  const product = await firstProduct()
+  const product = await createProduct((await adminSession()).token)
   await addToCart(customer.token, product.id, quantity)
   return { customer, product }
 }
@@ -162,9 +185,9 @@ async function pendingOrder() {
 }
 
 /** A fresh customer with a PAID order. */
-async function paidOrder() {
+async function paidOrder(checkoutOptions) {
   const { customer, product } = await customerWithCart(2)
-  const created = await checkout(customer.token)
+  const created = await checkout(customer.token, checkoutOptions)
   await payOrder(customer.token, created.id)
   const order = await getOrder(customer.token, created.id)
   return { customer, product, order }
@@ -218,6 +241,7 @@ module.exports = {
   STAFF,
   CUSTOMER,
   req,
+  raw,
   uid,
   registerCustomer,
   login,

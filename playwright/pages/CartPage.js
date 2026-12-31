@@ -45,6 +45,46 @@ class CartPage extends BasePage {
     await safeClick(this.byTestId('cart-place-order'), 'cart-place-order')
     await this.heading('My orders').waitFor()
   }
+
+  /** Guests are sent to the login page to check out. */
+  async goToLogin() {
+    await this.shot('before-nav-to-login')
+    await safeClick(this.byTestId('cart-login-to-checkout'), 'cart-login-to-checkout')
+    await this.byTestId('auth-tab-login').waitFor()
+  }
+
+  async clear() {
+    await safeClick(this.byTestId('cart-clear'), 'cart-clear')
+    await expect(this.byTestId('cart-browse-products')).toBeVisible()
+  }
+
+  get error() {
+    return this.byTestId('cart-error')
+  }
+
+  get notice() {
+    return this.byTestId('cart-notice')
+  }
+
+  get stockIssues() {
+    return this.byTestId('cart-stock-issues')
+  }
+
+  get preview() {
+    return this.byTestId('cart-preview-result')
+  }
+
+  get placeOrderButton() {
+    return this.byTestId('cart-place-order')
+  }
+
+  quantity(productId) {
+    return this.byTestId(`cart-item-qty-${productId}`)
+  }
+
+  get emptyMessage() {
+    return this.page.getByText('Your cart is empty.')
+  }
 }
 
 module.exports = { CartPage }

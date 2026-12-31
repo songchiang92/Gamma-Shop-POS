@@ -28,6 +28,20 @@ class ReportsPage extends BasePage {
     ])
     return download
   }
+
+  get results() {
+    return this.byTestId('report-results')
+  }
+
+  /** Rows of the report on screen. */
+  get rows() {
+    return this.results.locator('tbody tr')
+  }
+
+  async setLimit(limit) {
+    await safeClick(this.byTestId('report-tab-top'), 'report-tab-top')
+    await safeFill(this.byTestId('report-limit'), limit, 'report-limit')
+  }
 }
 
 module.exports = { ReportsPage }

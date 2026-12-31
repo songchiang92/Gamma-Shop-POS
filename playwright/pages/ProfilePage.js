@@ -21,12 +21,20 @@ class ProfilePage extends BasePage {
     return this.page.locator('[data-testid^="notification-row-"]')
   }
 
-  /** Triggers a window.confirm() - auto-accepted by the autoDialog fixture. */
+  /** Triggers a window.confirm() - auto-accepted by the automatic fixture. */
   async deleteAccount() {
     await this.shot('before-delete-account')
     await safeClick(this.byTestId('profile-delete-account'), 'profile-delete-account')
     await this.shot('after-delete-account-confirm')
     await this.byTestId('auth-tab-login').waitFor()
+  }
+
+  get address() {
+    return this.byTestId('profile-address')
+  }
+
+  get city() {
+    return this.byTestId('profile-city')
   }
 }
 

@@ -46,6 +46,9 @@ public class AuthService {
     @Value("${app.jwt.refresh-token-days}")
     private long refreshTokenDays;
 
+    @Value("${app.auth.expose-reset-token}")
+    private boolean exposeResetToken;
+
     @Transactional
     public AuthResponse register(RegisterRequest request) {
         if (userRepository.existsByEmail(request.email())) {
@@ -98,9 +101,10 @@ public class AuthService {
     }
 
     /**
-     * Creates a reset token valid for 30 minutes. In production the token is
-     * emailed; here it is also returned in the response so the flow can be
-     * tested without an SMTP server (see README, "Limitations").
+     * Creates a reset token valid for 30 minutes and sends it to the account's
+     * email. It is only returned in the response when app.auth.expose-reset-token
+     * is on (local development without an SMTP server), because anyone holding
+     * the token can take over the account.
      */
     @Transactional
     public Map<String, String> forgotPassword(ForgotPasswordRequest request) {
@@ -116,6 +120,10 @@ public class AuthService {
                 .build();
         passwordResetTokenRepository.save(token);
         notificationService.passwordReset(user, token.getToken());
+        if (!exposeResetToken) {
+            // identical to the unknown-email response above
+            return Map.of("message", "If the email exists, a reset link has been sent.");
+        }
         return Map.of(
                 "message", "If the email exists, a reset link has been sent.",
                 "devResetToken", token.getToken());

@@ -5,6 +5,9 @@ implementing every module from the Project Gamma spreadsheet. There is **no UI**
 you interact with the API through **Swagger UI** (built in, runs in your browser),
 Postman, or the included `requests.http` file.
 
+**More documentation:** [API endpoints](API_ENDPOINTS.md) · [Function reference](FUNCTIONS.md) ·
+[Database setup](DATABASE_SETUP.md)
+
 ---
 
 ## 1. What was built (spreadsheet → code)
@@ -94,14 +97,10 @@ In IntelliJ this isn't needed — set **Project Structure → SDK → 21** (or 1
    if prompted to install it, accept.)
 
 ### Step 3 — Point the app at your MySQL
-Open `src/main/resources/application.yml` and change:
-
-```yaml
-spring:
-  datasource:
-    username: root
-    password: change_me   # <-- your MySQL password
-```
+Copy `env.example.properties` to `.env.properties` (same folder) and fill in your MySQL password
+and two random secrets; the file explains each value. It is git-ignored, so **never put secrets in
+`application.yml`**. The app loads the file by itself; on a server, set real environment variables
+with the same names instead.
 
 ### Step 4 — Run it
 Open `EcommerceApplication.java` and click the green ▶ next to `main`.
@@ -214,11 +213,14 @@ you can read them all:
 
 | Key | Meaning | Default |
 |---|---|---|
-| `spring.datasource.*` | MySQL connection | root / change_me |
-| `app.jwt.secret` | Signing key for access tokens (change for production) | provided |
+| `spring.datasource.*` | MySQL connection | root / env `DB_PASSWORD` (required) |
+| `app.security.allowed-origins` | Websites allowed to call the API from a browser (env `CORS_ALLOWED_ORIGINS`) | local UI: 5173, 4173 |
+| `app.security.auth-requests-per-minute` | Per-IP limit on each login/register/reset/guest endpoint, then 429 (env `AUTH_REQUESTS_PER_MINUTE`) | 30 |
+| `app.auth.expose-reset-token` | Local development only: return the password reset token in the response (env `EXPOSE_RESET_TOKEN`) | false |
+| `app.jwt.secret` | Signing key for access tokens | env `JWT_SECRET` (required) |
 | `app.jwt.access-token-minutes` | Access token lifetime | 30 |
 | `app.jwt.refresh-token-days` | Refresh token lifetime | 7 |
-| `app.payment.webhook-secret` | Shared HMAC secret with the gateway | change-this... |
+| `app.payment.webhook-secret` | Shared HMAC secret with the gateway | env `PAYMENT_WEBHOOK_SECRET` (required) |
 | `app.payment.timeout-minutes` | Unfinished payments become TIMEOUT after this | 30 |
 | `app.reservation.expiry-minutes` | How long stock stays locked for an unpaid order | 30 |
 | `app.uploads.dir` | Folder for product images | ./uploads |
@@ -229,7 +231,8 @@ you can read them all:
 
 ## 7. Common problems
 
-- **`Access denied for user 'root'@'localhost'`** — wrong password in `application.yml`.
+- **`Access denied for user 'root'@'localhost'`** — wrong `DB_PASSWORD` in `.env.properties`.
+- **`Could not resolve placeholder 'JWT_SECRET'`** (or another name) — `.env.properties` is missing or incomplete (Step 3).
 - **`Unknown database 'gamma_shop'`** — Step 1 (schema.sql) was skipped.
 - **`Public Key Retrieval is not allowed`** — keep `allowPublicKeyRetrieval=true` in the JDBC URL (already set).
 - **`Port 8080 was already in use`** — change `server.port` in `application.yml` (e.g. 8081).
@@ -247,5 +250,5 @@ you can read them all:
   keeping the same signed-webhook contract in `PaymentService`.
 - With `app.mail.enabled=false`, "emails" are stored in the `notifications` table and
   printed to the console — nothing is actually sent.
-- `POST /api/auth/forgot-password` returns the reset token in the response
-  (`devResetToken`) so the flow is testable without email. Remove that field for production.
+- `POST /api/auth/forgot-password` returns the reset token (`devResetToken`) only when
+  `EXPOSE_RESET_TOKEN=true`. Never turn that on where other people can reach the API.

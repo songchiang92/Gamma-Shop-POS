@@ -56,7 +56,23 @@ export class ApiError extends Error {
   }
 }
 
-async function tryRefresh(): Promise<boolean> {
+/** Fired on window when the session can't be renewed, so the app can show the user as logged out. */
+export const SESSION_EXPIRED_EVENT = 'gamma:session-expired'
+
+let refreshInFlight: Promise<boolean> | null = null
+
+/**
+ * Each refresh token works only once, so requests that fail together must share one
+ * refresh. Separate refreshes would invalidate each other and log the user out.
+ */
+function tryRefresh(): Promise<boolean> {
+  refreshInFlight ??= refreshSession().finally(() => {
+    refreshInFlight = null
+  })
+  return refreshInFlight
+}
+
+async function refreshSession(): Promise<boolean> {
   const refreshToken = getRefreshToken()
   if (!refreshToken) return false
   try {
@@ -66,7 +82,14 @@ async function tryRefresh(): Promise<boolean> {
       body: JSON.stringify({ refreshToken }),
     })
     if (!res.ok) {
-      clearSession()
+      // another tab may have used this token first and already stored a new one
+      const current = getRefreshToken()
+      if (current && current !== refreshToken) return true
+      // only drop the session if it was rejected, not when the server is having trouble
+      if (res.status === 401 || res.status === 403) {
+        clearSession()
+        window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+      }
       return false
     }
     const data = await res.json()
@@ -110,8 +133,10 @@ async function request<T>(path: string, options: RequestOptions = {}, retry = tr
     body,
   })
 
-  if (res.status === 401 && retry && token) {
-    const refreshed = await tryRefresh()
+  // login/register errors are about the submitted details, not the current session
+  if (res.status === 401 && retry && token && !path.startsWith('/api/auth/')) {
+    // skip the refresh if another request already renewed the token while this one was in flight
+    const refreshed = getAccessToken() !== token || (await tryRefresh())
     if (refreshed) return request<T>(path, options, false)
   }
 

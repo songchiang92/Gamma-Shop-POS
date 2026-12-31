@@ -15,12 +15,16 @@ class AccessControlPage extends BasePage {
     return this.idByPrefixAndText('user-row-', email, `user row for ${email}`)
   }
 
-  /** Triggers a window.confirm() - auto-accepted by the autoDialog fixture. */
+  /** Triggers a window.confirm() - auto-accepted by the automatic fixture. */
   async disableUser(id) {
     await this.shot('before-disable-user')
     await safeClick(this.byTestId(`user-disable-${id}`), `user-disable-${id}`)
     await this.shot('after-disable-user-confirm')
     await expect(this.userRow(id)).toContainText('Disabled')
+  }
+
+  get matrix() {
+    return this.page.getByText('Permission matrix')
   }
 }
 

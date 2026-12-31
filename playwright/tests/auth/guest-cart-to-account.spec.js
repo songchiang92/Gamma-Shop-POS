@@ -1,0 +1,25 @@
+const { test, expect } = require('../../utils/fixtures')
+const { freshCustomer } = require('../../utils/accounts')
+const { AuthPage } = require('../../pages/AuthPage')
+const { ShopPage } = require('../../pages/ShopPage')
+const { CartPage } = require('../../pages/CartPage')
+
+test('TC-AUTH-01 a guest fills a cart, registers, and keeps the cart', async ({ page, shot }) => {
+  const auth = new AuthPage(page, shot)
+  const shop = new ShopPage(page, shot)
+  const cart = new CartPage(page, shot)
+
+  await auth.open()
+  await auth.continueAsGuest()
+  const productId = await shop.firstProductId()
+  await shop.addToCart(productId, 2)
+  await shop.goToCart()
+  await expect(cart.row(productId)).toBeVisible()
+  await expect(cart.placeOrderButton).toHaveCount(0)
+
+  await cart.goToLogin()
+  await auth.register(freshCustomer())
+  await shop.goToCart()
+  await expect(cart.quantity(productId)).toHaveValue('2')
+  await expect(cart.placeOrderButton).toBeVisible()
+})

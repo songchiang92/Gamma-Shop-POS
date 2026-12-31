@@ -49,12 +49,14 @@ public class UserService {
     public String deleteUser(Long userId) {
         User user = getUser(userId);
         boolean hasOrders = orderRepository.existsByUserId(userId);
-        revokeRefreshTokens(userId);
         if (hasOrders) {
+            revokeRefreshTokens(userId);
             user.setEnabled(false);
             userRepository.save(user);
             return "Account has existing orders, so it was disabled instead of deleted.";
         }
+        // The database deletes the refresh tokens with the user. Loading them here would make
+        // Hibernate refuse the delete, because they still point at the user.
         userRepository.delete(user);
         return "Account deleted.";
     }

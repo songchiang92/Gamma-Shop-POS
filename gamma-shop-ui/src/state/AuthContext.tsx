@@ -7,6 +7,7 @@ import {
   getGuestToken,
   isSessionFresh,
   mergeGuestCartIfAny,
+  SESSION_EXPIRED_EVENT,
   setGuestToken,
   setSession,
   touchSession,
@@ -56,10 +57,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const touch = () => {
       if (getAccessToken()) touchSession()
     }
+    const onExpired = () => setUser(null)
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired)
     window.addEventListener('beforeunload', touch)
     document.addEventListener('visibilitychange', touch)
     const interval = window.setInterval(touch, 20_000)
     return () => {
+      window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired)
       window.removeEventListener('beforeunload', touch)
       document.removeEventListener('visibilitychange', touch)
       window.clearInterval(interval)

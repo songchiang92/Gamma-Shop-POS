@@ -26,6 +26,10 @@ class RefundsPage extends BasePage {
     await safeClick(this.byTestId(`refund-reject-${id}`), `refund-reject-${id}`)
     await expect(this.byTestId('refunds-notice')).toBeVisible()
   }
+
+  row(id) {
+    return this.byTestId(`refund-row-${id}`)
+  }
 }
 
 module.exports = { RefundsPage }

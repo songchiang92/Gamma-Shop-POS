@@ -61,6 +61,26 @@ class OrdersPage extends BasePage {
     await safeClick(this.byTestId(`order-refund-submit-${id}`), `order-refund-submit-${id}`)
     await expect(this.byTestId('orders-notice')).toBeVisible()
   }
+
+  row(id) {
+    return this.byTestId(`order-row-${id}`)
+  }
+
+  cancelButton(id) {
+    return this.byTestId(`order-cancel-${id}`)
+  }
+
+  payButton(id) {
+    return this.byTestId(`order-pay-now-${id}`)
+  }
+
+  get refundRows() {
+    return this.page.locator('[data-testid^="my-refund-row-"]')
+  }
+
+  get emptyMessage() {
+    return this.page.getByText('You have no orders yet.')
+  }
 }
 
 module.exports = { OrdersPage }

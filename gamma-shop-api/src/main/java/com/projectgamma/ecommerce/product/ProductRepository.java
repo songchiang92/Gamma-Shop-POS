@@ -14,6 +14,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     @Query("select p from Product p where p.active = true and "
             + "(lower(p.name) like lower(concat('%', :q, '%')) "
+            + "or lower(p.sku) like lower(concat('%', :q, '%')) "
             + "or lower(p.description) like lower(concat('%', :q, '%')))")
     Page<Product> search(@Param("q") String q, Pageable pageable);
 
@@ -23,4 +24,6 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             BigDecimal min, BigDecimal max, int zero, Pageable pageable);
 
     boolean existsBySku(String sku);
+
+    boolean existsBySkuAndIdNot(String sku, Long id);
 }

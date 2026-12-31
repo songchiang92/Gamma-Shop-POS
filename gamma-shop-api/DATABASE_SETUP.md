@@ -106,18 +106,15 @@ You should see 4 sample products and the `WELCOME10` promotion row.
 
 ## 4. Point the backend at this database
 
-Open `gamma-shop-api/src/main/resources/application.yml` and set your root password:
+In `gamma-shop-api`, copy `env.example.properties` to `.env.properties` (git-ignored) and set your
+root password there, along with the two secrets the file describes:
 
-```yaml
-spring:
-  datasource:
-    url: jdbc:mysql://localhost:3306/gamma_shop?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
-    username: root
-    password: change_me   # <-- replace with the password you set in step 2
+```properties
+DB_PASSWORD=the-password-you-set-in-step-2
 ```
 
-If you created a different MySQL user instead of using `root`, use that username/password
-here instead — just make sure that user has full privileges on the `gamma_shop` database
+If you created a different MySQL user instead of using `root`, set `DB_USERNAME` as well
+and use its password here instead — just make sure that user has full privileges on the `gamma_shop` database
 (`GRANT ALL PRIVILEGES ON gamma_shop.* TO 'youruser'@'localhost';` run in a Workbench SQL
 tab, then `FLUSH PRIVILEGES;`).
 
@@ -163,5 +160,5 @@ schema you just created, seeds the three demo accounts, and you're ready to log 
 | Default host | `localhost` (`127.0.0.1`) |
 | Default port | `3306` |
 | Schema script | `gamma-shop-api/sql/schema.sql` |
-| App config to update | `gamma-shop-api/src/main/resources/application.yml` → `spring.datasource.*` |
+| App config to update | `gamma-shop-api/.env.properties` → `DB_PASSWORD` (host/port: `spring.datasource.url` in `application.yml`) |
 | Demo accounts location | Created by the app on first run, not by SQL (see `config/DataSeeder.java`) |
