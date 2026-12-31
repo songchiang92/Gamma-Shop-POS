@@ -3,6 +3,7 @@ package com.projectgamma.ecommerce.security;
 import com.projectgamma.ecommerce.auth.AuthController;
 import com.projectgamma.ecommerce.auth.AuthService;
 import com.projectgamma.ecommerce.config.SecurityConfig;
+import com.projectgamma.ecommerce.config.UploadsFolder;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -22,7 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(controllers = AuthController.class, properties = {
         "app.security.allowed-origins=http://localhost:5173,https://shop.example",
         "app.security.auth-requests-per-minute=3"})
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, UploadsFolder.class})
 class NetworkSecurityTest {
 
     private static final String UI = "http://localhost:5173";

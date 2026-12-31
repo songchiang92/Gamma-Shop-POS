@@ -239,8 +239,8 @@ Stands in for the external hosted payment page so the flow is testable locally.
 
 | Method | Path | Body / Query | Returns |
 |---|---|---|---|
-| GET | `/api/admin/orders` | `status?`, `userId?`, `page`, `size` | page of `OrderResponse` (all customers) |
-| GET | `/api/admin/orders/pending` | `page`, `size` | page of `OrderResponse` with status `PAID` (waiting to be handled) |
+| GET | `/api/admin/orders` | `status?`, `userId?`, `page`, `size` | page of `OrderResponse` (all customers), newest first |
+| GET | `/api/admin/orders/pending` | `page`, `size` | page of `OrderResponse` with status `PAID` (waiting to be handled), longest waiting first |
 | GET | `/api/admin/orders/assignable-staff` | – | `UserResponse[]` — enabled STAFF/ADMIN users, for the assignee picker |
 | GET | `/api/admin/orders/{id}` | – | `OrderResponse` |
 | POST | `/api/admin/orders/{id}/assign` | `{ staffId }` | `OrderResponse` — target must be STAFF/ADMIN |

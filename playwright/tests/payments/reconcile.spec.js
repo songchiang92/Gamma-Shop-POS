@@ -8,8 +8,7 @@ test('TC-PAYMENTS-03 reconcile payments with orders', async ({ page, shot, openA
   await openAs(await adminSession())
   await payments.navTo('payments', 'Payments')
   await change('reconcile', () => payments.reconcile())
-  const result = JSON.parse(await payments.result())
-  expect(typeof result.consistent).toBe('boolean')
+  await expect(payments.result).toContainText('match')
   // the order just paid must not be reported as a mismatch
-  expect(JSON.stringify(result)).not.toContain(order.orderNumber)
+  await expect(payments.result).not.toContainText(order.orderNumber)
 })

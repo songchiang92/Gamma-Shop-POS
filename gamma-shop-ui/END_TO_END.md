@@ -10,7 +10,7 @@ signing in is decided by your role.
 
   | Email | Password | Role | Lands on |
   |---|---|---|---|
-  | `admin@gammashop.local` | `Admin123!` | ADMIN | Order queue |
+  | `admin@gammashop.local` | `Admin123!` | ADMIN | Dashboard |
   | `staff@gammashop.local` | `Staff123!` | STAFF | Order queue |
   | `customer@gammashop.local` | `Customer123!` | CUSTOMER | Browse products |
 
@@ -93,11 +93,11 @@ On **Cart & checkout**:
 
 ### Pay for an order
 1. **My orders** → **Details** on the order → the **Payment** section.
-2. **Pay now** → an info panel shows a mock gateway intent (this stands in for being
-   redirected to a hosted card page).
-3. **Simulate payment success** → the order becomes **PAID**, stock is deducted, you get a
+2. **Pay now** → a checkout popup opens, marked **Test mode**. It stands in for the payment
+   provider's page: it asks for no card details and no money moves.
+3. **Pay MYR …** → the order becomes **PAID**, stock is deducted, you get a
    confirmation notification.
-4. To rehearse the failure path: **Simulate payment failure**, then **Retry payment** →
+4. To rehearse the failure path: **Try a declined card**, then **Retry payment** →
    pay again.
 
 ### Track / cancel an order
@@ -222,8 +222,8 @@ what is low on stock. Choose the last 7, 30 or 90 days. Point at the chart to re
 
 ### Payment reconciliation
 **Payments** → **Run reconciliation**. Cross-checks stored payments against order states and
-lists any mismatches (`paidOrdersWithoutSuccessfulPayment`,
-`successfulPaymentsWithUnpaidOrders`, `consistent`).
+says whether they all match. If not, it lists the orders marked as paid without a payment, and
+the payments whose order is still unpaid.
 
 ### Reports
 **Reports** — tabs: Daily sales, Monthly sales, Product sales, Top products, Revenue summary.
@@ -247,7 +247,7 @@ A single order from cart to delivered to refunded, touching every role:
 
 1. **Customer** (`customer@gammashop.local`): Browse → add 2 items → **Cart & checkout** →
    enter address + city → apply `WELCOME10` → **Place order**.
-2. **Customer**: **My orders** → **Details** → **Pay now** → **Simulate payment success**.
+2. **Customer**: **My orders** → **Details** → **Pay now** → **Pay**.
    Order is now **PAID**.
 3. **Staff** (`staff@gammashop.local`): **Order queue** → **Show pending only** → **Manage**
    the order → **Set status: PROCESSING** → **Update status** → **Mark packed**.

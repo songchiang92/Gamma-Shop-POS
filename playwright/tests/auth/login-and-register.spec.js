@@ -22,13 +22,13 @@ test.describe('Login and registration', () => {
     await expect(auth.error).toBeVisible()
   })
 
-  for (const [id, role, account] of [['TC-AUTH-04', 'STAFF', STAFF], ['TC-AUTH-05', 'ADMIN', ADMIN]]) {
-    test(`${id} ${role} logs in and lands on the order queue`, async ({ page, shot }) => {
+  for (const [id, role, account, firstPage] of [['TC-AUTH-04', 'STAFF', STAFF, 'Order queue'], ['TC-AUTH-05', 'ADMIN', ADMIN, 'Dashboard']]) {
+    test(`${id} ${role} logs in and lands on ${firstPage}`, async ({ page, shot }) => {
       const auth = new AuthPage(page, shot)
       await auth.open()
       await auth.login(account.email, account.password)
       expect(await auth.currentRole()).toBe(role)
-      await expect(auth.heading('Order queue')).toBeVisible()
+      await expect(auth.heading(firstPage)).toBeVisible()
     })
   }
 

@@ -58,7 +58,7 @@ app:
   reservation:
     expiry-minutes: 30                           # how long stock stays reserved for an unpaid order
   uploads:
-    dir: D:/Gamma Shop/Gamma Shop/gamma-shop-api/uploads   # absolute path - relative paths can fail to resolve depending on the run's working directory
+    dir: ${UPLOADS_DIR:}                         # empty = gamma-shop-api/uploads, wherever the project is
   mail:
     enabled: false                               # false = notifications are saved to DB + logged only
     from: no-reply@gammashop.local

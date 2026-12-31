@@ -31,7 +31,7 @@ Accounts can be created and used, and wrong details are refused.
 
 - An error is shown and no account is created
 
-## TC-AUTH-04 STAFF logs in and lands on the order queue
+## TC-AUTH-04 STAFF logs in and lands on Order queue
 
 **Steps**
 
@@ -42,7 +42,7 @@ Accounts can be created and used, and wrong details are refused.
 - The role shown is STAFF
 - The order queue opens
 
-## TC-AUTH-05 ADMIN logs in and lands on the order queue
+## TC-AUTH-05 ADMIN logs in and lands on Dashboard
 
 **Steps**
 
@@ -51,7 +51,7 @@ Accounts can be created and used, and wrong details are refused.
 **Expected result**
 
 - The role shown is ADMIN
-- The order queue opens
+- The dashboard opens
 
 ## TC-AUTH-06 a wrong password is refused
 

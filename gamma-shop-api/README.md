@@ -6,7 +6,8 @@ you interact with the API through **Swagger UI** (built in, runs in your browser
 Postman, or the included `requests.http` file.
 
 **More documentation:** [API endpoints](API_ENDPOINTS.md) · [Function reference](FUNCTIONS.md) ·
-[Database setup](DATABASE_SETUP.md)
+[Database setup](DATABASE_SETUP.md) ·
+[Demo with sample data](../docs/DEMO_SCRIPT.md)
 
 ---
 
@@ -215,7 +216,7 @@ you can read them all:
 | `app.payment.webhook-secret` | Shared HMAC secret with the gateway | env `PAYMENT_WEBHOOK_SECRET` (required) |
 | `app.payment.timeout-minutes` | Unfinished payments become TIMEOUT after this | 30 |
 | `app.reservation.expiry-minutes` | How long stock stays locked for an unpaid order | 30 |
-| `app.uploads.dir` | Folder for product images | ./uploads |
+| `app.uploads.dir` | Folder for product images (env `UPLOADS_DIR`) | empty = `gamma-shop-api/uploads` |
 | `app.mail.enabled` | true = really send email (configure `spring.mail.*`) | false |
 | `app.seed.enabled` | Create demo users on start | true |
 

@@ -41,4 +41,13 @@ test.describe('Find orders in the queue', () => {
       await expect(row).toBeVisible()
     })
   })
+
+  test('TC-QUEUE-11 the newest orders are listed first', async () => {
+    const { order: older } = await paidOrder()
+    const { order: newer } = await paidOrder()
+    await queue.refresh()
+    await expect(queue.row(newer.id)).toBeVisible()
+    const ids = await queue.listedIds()
+    expect(ids.indexOf(String(newer.id))).toBeLessThan(ids.indexOf(String(older.id)))
+  })
 })

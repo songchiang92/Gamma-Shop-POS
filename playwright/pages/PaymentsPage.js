@@ -12,8 +12,8 @@ class PaymentsPage extends BasePage {
     await expect(this.byTestId('payments-reconcile-result')).toBeVisible()
   }
 
-  async result() {
-    return (await this.byTestId('payments-reconcile-result').innerText()).trim()
+  get result() {
+    return this.byTestId('payments-reconcile-result')
   }
 }
 

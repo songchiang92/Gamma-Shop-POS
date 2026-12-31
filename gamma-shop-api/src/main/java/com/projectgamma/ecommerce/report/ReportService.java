@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 /**
@@ -20,14 +21,14 @@ public class ReportService {
 
     @Transactional(readOnly = true)
     public List<DailySalesView> dailySales(LocalDate start, LocalDate end) {
-        return reportRepository.dailySales(startOf(start), endOf(end));
+        return reportRepository.dailySales(startOf(start), endOf(end), offsetMinutes(start));
     }
 
     @Transactional(readOnly = true)
     public List<MonthlySalesView> monthlySales(int year) {
         LocalDate start = LocalDate.of(year, 1, 1);
         LocalDate end = LocalDate.of(year, 12, 31);
-        return reportRepository.monthlySales(startOf(start), endOf(end));
+        return reportRepository.monthlySales(startOf(start), endOf(end), offsetMinutes(start));
     }
 
     @Transactional(readOnly = true)
@@ -51,5 +52,11 @@ public class ReportService {
 
     private LocalDateTime endOf(LocalDate date) {
         return date.plusDays(1).atStartOfDay();
+    }
+
+    /** Minutes between UTC, as stored in the database, and this computer's local time. */
+    private static int offsetMinutes(LocalDate date) {
+        LocalDate day = date == null ? LocalDate.now() : date;
+        return day.atStartOfDay(ZoneId.systemDefault()).getOffset().getTotalSeconds() / 60;
     }
 }

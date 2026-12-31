@@ -2,10 +2,10 @@ package com.projectgamma.ecommerce.product;
 
 import com.projectgamma.ecommerce.audit.AuditService;
 import com.projectgamma.ecommerce.common.exception.ApiException;
+import com.projectgamma.ecommerce.config.UploadsFolder;
 import com.projectgamma.ecommerce.product.dto.ProductImageResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -13,13 +13,12 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
 import java.util.UUID;
 
 /**
  * Product image module: uploadProductImage, deleteProductImage,
- * updateImageOrder. Files are written to app.uploads.dir and served
+ * updateImageOrder. Files are written to the uploads folder and served
  * back at /uploads/products/<filename>.
  */
 @Slf4j
@@ -33,9 +32,7 @@ public class ProductImageService {
     private final ProductRepository productRepository;
     private final ProductImageRepository productImageRepository;
     private final AuditService auditService;
-
-    @Value("${app.uploads.dir}")
-    private String uploadsDir;
+    private final UploadsFolder uploads;
 
     @Transactional
     public ProductImageResponse uploadImage(Long productId, MultipartFile file, int sortOrder) {
@@ -54,7 +51,7 @@ public class ProductImageService {
         String extension = extensionOf(file.getOriginalFilename());
         String filename = productId + "-" + UUID.randomUUID() + extension;
         try {
-            Path directory = Paths.get(uploadsDir, "products");
+            Path directory = uploads.products();
             Files.createDirectories(directory);
             file.transferTo(directory.resolve(filename).toFile());
         } catch (IOException ex) {
@@ -80,7 +77,7 @@ public class ProductImageService {
         try {
             String url = image.getImageUrl();
             String filename = url.substring(url.lastIndexOf('/') + 1);
-            Files.deleteIfExists(Paths.get(uploadsDir, "products", filename));
+            Files.deleteIfExists(uploads.products().resolve(filename));
         } catch (IOException ex) {
             log.warn("Could not delete image file: {}", ex.getMessage());
         }

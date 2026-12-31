@@ -1,6 +1,6 @@
 const { test, expect } = require('../../utils/fixtures')
 const { OrdersPage } = require('../../pages/OrdersPage')
-const { pendingOrder, req } = require('../../utils/apiClient')
+const { pendingOrder, addToCart, checkout, req } = require('../../utils/apiClient')
 
 test.describe('My orders', () => {
   test('TC-ORDERS-01 view an order', async ({ page, shot, openAs, change }) => {
@@ -27,5 +27,15 @@ test.describe('My orders', () => {
     })
     await expect(orders.cancelButton(order.id)).toHaveCount(0)
     expect(await available()).toBe(20)
+  })
+
+  test('TC-ORDERS-03 the newest order is at the top', async ({ page, shot, openAs }) => {
+    const { customer, product } = await pendingOrder()
+    await addToCart(customer.token, product.id)
+    const newest = await checkout(customer.token)
+    const orders = new OrdersPage(page, shot)
+    await openAs(customer)
+    await orders.navTo('orders', 'My orders')
+    expect((await orders.firstOrder()).number).toBe(newest.orderNumber)
   })
 })

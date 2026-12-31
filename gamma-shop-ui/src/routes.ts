@@ -18,7 +18,7 @@ export type Route =
   | 'reports'
 
 export function defaultRouteForRole(role: Role): Route {
-  if (role === 'ADMIN') return 'queue'
+  if (role === 'ADMIN') return 'dashboard'
   if (role === 'STAFF') return 'queue'
   return 'shop'
 }

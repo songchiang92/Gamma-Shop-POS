@@ -16,7 +16,9 @@ import com.projectgamma.ecommerce.user.Role;
 import com.projectgamma.ecommerce.user.User;
 import com.projectgamma.ecommerce.user.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -191,15 +193,16 @@ public class OrderService {
         return toResponse(order);
     }
 
-    /** listOrdersByUser(): the logged-in customer's own orders. */
+    /** listOrdersByUser(): the logged-in customer's own orders, newest first. */
     @Transactional(readOnly = true)
     public PageResponse<OrderResponse> listMyOrders(User user, Pageable pageable) {
-        return PageResponse.of(orderRepository.findByUserId(user.getId(), pageable).map(this::toResponse));
+        return PageResponse.of(orderRepository.findByUserId(user.getId(), sorted(pageable, Sort.Direction.DESC)).map(this::toResponse));
     }
 
-    /** listAllOrders(): back office view with optional filters. */
+    /** listAllOrders(): back office view with optional filters, newest first. */
     @Transactional(readOnly = true)
-    public PageResponse<OrderResponse> listAllOrders(OrderStatus status, Long userId, Pageable pageable) {
+    public PageResponse<OrderResponse> listAllOrders(OrderStatus status, Long userId, Pageable page) {
+        Pageable pageable = sorted(page, Sort.Direction.DESC);
         if (status != null && userId != null) {
             return PageResponse.of(orderRepository.findByUserIdAndStatus(userId, status, pageable).map(this::toResponse));
         }
@@ -212,10 +215,14 @@ public class OrderService {
         return PageResponse.of(orderRepository.findAll(pageable).map(this::toResponse));
     }
 
-    /** viewPendingOrders(): PAID orders waiting for the middle office. */
+    /** viewPendingOrders(): PAID orders waiting for the middle office, longest waiting first. */
     @Transactional(readOnly = true)
     public PageResponse<OrderResponse> viewPendingOrders(Pageable pageable) {
-        return PageResponse.of(orderRepository.findByStatus(OrderStatus.PAID, pageable).map(this::toResponse));
+        return PageResponse.of(orderRepository.findByStatus(OrderStatus.PAID, sorted(pageable, Sort.Direction.ASC)).map(this::toResponse));
+    }
+
+    private static Pageable sorted(Pageable page, Sort.Direction direction) {
+        return PageRequest.of(page.getPageNumber(), page.getPageSize(), Sort.by(direction, "createdAt", "id"));
     }
 
     // ---------- status changes ----------

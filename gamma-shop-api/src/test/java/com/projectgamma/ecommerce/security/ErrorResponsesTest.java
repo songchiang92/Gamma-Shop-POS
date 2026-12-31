@@ -3,6 +3,7 @@ package com.projectgamma.ecommerce.security;
 import com.projectgamma.ecommerce.cart.CartController;
 import com.projectgamma.ecommerce.cart.CartService;
 import com.projectgamma.ecommerce.config.SecurityConfig;
+import com.projectgamma.ecommerce.config.UploadsFolder;
 import com.projectgamma.ecommerce.order.OrderController;
 import com.projectgamma.ecommerce.order.OrderService;
 import com.projectgamma.ecommerce.product.ProductController;
@@ -27,7 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Status codes the UI relies on. No database needed. */
 @WebMvcTest(controllers = {ProductController.class, OrderController.class, CartController.class})
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, UploadsFolder.class})
 class ErrorResponsesTest {
 
     @Autowired

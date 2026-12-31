@@ -318,7 +318,7 @@ export function ProductsPage() {
               />
               <CFormInput
                 data-testid="product-form-slot-quantity"
-                label="Initial stock (slot quantity)"
+                label={editingId ? 'Stock' : 'Initial stock'}
                 type="number"
                 required
                 value={form.slotQuantity}

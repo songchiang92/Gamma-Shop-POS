@@ -13,6 +13,8 @@ import java.util.List;
  * Back Office reporting module: native SQL aggregations over orders.
  * Revenue counts orders whose money was captured
  * (PAID, PROCESSING, PACKED, SHIPPED, COMPLETED).
+ * The database keeps times in UTC, so days and months are grouped after adding offsetMinutes,
+ * the difference to local time. Otherwise early-morning sales land on the day before.
  */
 public interface ReportRepository extends Repository<Order, Long> {
 
@@ -46,25 +48,27 @@ public interface ReportRepository extends Repository<Order, Long> {
 
     /** generateDailySalesReport() */
     @Query(nativeQuery = true, value =
-            "SELECT DATE_FORMAT(o.created_at, '%Y-%m-%d') AS day, "
+            "SELECT DATE_FORMAT(o.created_at + INTERVAL :offsetMinutes MINUTE, '%Y-%m-%d') AS day, "
             + "COUNT(*) AS orderCount, COALESCE(SUM(o.grand_total), 0) AS revenue "
             + "FROM orders o "
             + "WHERE o.status IN " + REVENUE_STATUSES + " "
             + "AND o.created_at >= :start AND o.created_at < :end "
-            + "GROUP BY DATE_FORMAT(o.created_at, '%Y-%m-%d') "
+            + "GROUP BY day "
             + "ORDER BY day")
-    List<DailySalesView> dailySales(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+    List<DailySalesView> dailySales(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end,
+                                    @Param("offsetMinutes") int offsetMinutes);
 
     /** generateMonthlySalesReport() */
     @Query(nativeQuery = true, value =
-            "SELECT DATE_FORMAT(o.created_at, '%Y-%m') AS month, "
+            "SELECT DATE_FORMAT(o.created_at + INTERVAL :offsetMinutes MINUTE, '%Y-%m') AS month, "
             + "COUNT(*) AS orderCount, COALESCE(SUM(o.grand_total), 0) AS revenue "
             + "FROM orders o "
             + "WHERE o.status IN " + REVENUE_STATUSES + " "
             + "AND o.created_at >= :start AND o.created_at < :end "
-            + "GROUP BY DATE_FORMAT(o.created_at, '%Y-%m') "
+            + "GROUP BY month "
             + "ORDER BY month")
-    List<MonthlySalesView> monthlySales(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+    List<MonthlySalesView> monthlySales(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end,
+                                        @Param("offsetMinutes") int offsetMinutes);
 
     /** generateProductSalesReport() */
     @Query(nativeQuery = true, value =

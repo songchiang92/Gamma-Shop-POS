@@ -182,8 +182,7 @@ export function AuthPage({ onNavigate }: { onNavigate: (route: Route) => void })
           {tab === 'login' && (
             <CForm onSubmit={handleLogin} className="d-flex flex-column gap-3">
               <p className="text-body-secondary mb-0">
-                One login for everyone. Customers land in the shop, staff in the order queue, admins in access
-                control.
+                One login for everyone. Customers go to the shop, staff to the order queue, admins to the dashboard.
               </p>
               <CFormInput
                 data-testid="login-email"

@@ -13,7 +13,7 @@ A customer can pay, and try again after a failed payment.
 **Steps**
 
 1. Click Pay now
-2. Click Simulate payment success
+2. In the checkout popup, click Pay
 
 **Expected result**
 
@@ -25,9 +25,9 @@ A customer can pay, and try again after a failed payment.
 **Steps**
 
 1. Click Pay now
-2. Click Simulate payment failure
+2. In the checkout popup, click Try a declined card
 3. Click Retry payment
-4. Click Simulate payment success
+4. In the checkout popup, click Pay
 
 **Expected result**
 

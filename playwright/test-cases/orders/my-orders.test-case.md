@@ -29,3 +29,14 @@ A customer can see and cancel their own orders.
 
 - The order becomes CANCELLED and can no longer be cancelled
 - The product's available stock goes back from 19 to 20
+
+## TC-ORDERS-03 the newest order is at the top
+
+**Steps**
+
+1. The customer places a second order
+2. Open My orders
+
+**Expected result**
+
+- The second order is listed first

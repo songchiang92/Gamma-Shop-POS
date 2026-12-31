@@ -7,7 +7,7 @@ database on 2026-08-22 — these are the only three accounts that currently exis
 
 | Role | Email | Password | Lands on | What to test with it |
 |---|---|---|---|---|
-| **Admin** | `admin@gammashop.local` | `Admin123!` | Access Control | Everything: products, promotions, payment reconciliation, refund approval, reports/exports, user accounts, plus everything Staff can do |
+| **Admin** | `admin@gammashop.local` | `Admin123!` | Dashboard | Everything: products, promotions, payment reconciliation, refund approval, reports/exports, user accounts, plus everything Staff can do |
 | **Staff** | `staff@gammashop.local` | `Staff123!` | Order Queue | Order queue (assign/status/notes/invoice), Shipments (van routing), Audit log |
 | **Customer** | `customer@gammashop.local` | `Customer123!` | Shop | Browse, cart, checkout, pay (mock gateway), track orders, request refunds, profile |
 

@@ -2,8 +2,30 @@ import { useState } from 'react'
 import { CAlert, CButton, CCard, CCardBody, CCardHeader, CSpinner } from '@coreui/react-pro'
 import { api } from '../../api/client'
 
+interface ReconcileResult {
+  consistent: boolean
+  paidOrdersWithoutSuccessfulPayment: string[]
+  successfulPaymentsWithUnpaidOrders: string[]
+}
+
+function Mismatches({ id, title, orders }: { id: string; title: string; orders: string[] }) {
+  if (orders.length === 0) return null
+  return (
+    <div data-testid={`payments-${id}`}>
+      <h6>
+        {title} ({orders.length})
+      </h6>
+      <ul className="m-0">
+        {orders.map((order) => (
+          <li key={order}>{order}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 export function PaymentsPage() {
-  const [result, setResult] = useState<Record<string, unknown> | null>(null)
+  const [result, setResult] = useState<ReconcileResult | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -11,10 +33,9 @@ export function PaymentsPage() {
     setLoading(true)
     setError(null)
     try {
-      const data = await api.get<Record<string, unknown>>('/api/admin/payments/reconcile')
-      setResult(data)
+      setResult(await api.get<ReconcileResult>('/api/admin/payments/reconcile'))
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Reconciliation failed')
+      setError(err instanceof Error ? err.message : 'Could not check the payments')
     } finally {
       setLoading(false)
     }
@@ -31,11 +52,10 @@ export function PaymentsPage() {
       )}
 
       <CCard>
-        <CCardHeader>Reconcile payment records</CCardHeader>
+        <CCardHeader>Check payments against orders</CCardHeader>
         <CCardBody className="d-flex flex-column gap-3">
           <p className="text-body-secondary m-0">
-            Cross-checks stored payment records against expected order totals and flags timed-out or mismatched
-            payments.
+            Finds orders marked as paid without a payment, and payments whose order is still unpaid.
           </p>
           <div>
             <CButton data-testid="payments-reconcile" color="primary" onClick={reconcile} disabled={loading}>
@@ -43,18 +63,23 @@ export function PaymentsPage() {
             </CButton>
           </div>
           {result && (
-            <pre
-              data-testid="payments-reconcile-result"
-              style={{
-                background: 'var(--bg-subtle)',
-                padding: 12,
-                borderRadius: 6,
-                overflowX: 'auto',
-                fontSize: 13,
-              }}
-            >
-              {JSON.stringify(result, null, 2)}
-            </pre>
+            <div data-testid="payments-reconcile-result" className="d-flex flex-column gap-3">
+              <CAlert color={result.consistent ? 'success' : 'warning'} className="m-0">
+                {result.consistent
+                  ? 'All payments match their orders.'
+                  : 'Some payments and orders do not match. Check the orders below.'}
+              </CAlert>
+              <Mismatches
+                id="orders-without-payment"
+                title="Marked as paid, but no successful payment"
+                orders={result.paidOrdersWithoutSuccessfulPayment}
+              />
+              <Mismatches
+                id="payments-without-paid-order"
+                title="Payment received, but the order is not paid"
+                orders={result.successfulPaymentsWithUnpaidOrders}
+              />
+            </div>
           )}
         </CCardBody>
       </CCard>

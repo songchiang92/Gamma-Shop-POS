@@ -41,3 +41,14 @@ Staff can narrow the queue to the orders they need.
 **Expected result**
 
 - The new order appears only after the refresh
+
+## TC-QUEUE-11 the newest orders are listed first
+
+**Steps**
+
+1. Two customers pay, one after the other
+2. Click Refresh
+
+**Expected result**
+
+- The later order is above the earlier one

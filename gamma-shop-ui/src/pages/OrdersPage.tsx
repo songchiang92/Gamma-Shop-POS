@@ -18,6 +18,7 @@ import {
 } from '@coreui/react-pro'
 import { api, money } from '../api/client'
 import type { OrderResponse, PageResponse, PaymentIntentResponse, PaymentResponse, RefundResponse } from '../api/types'
+import { PaymentDialog } from '../components/PaymentDialog'
 
 const statusColor: Record<string, string> = {
   PENDING_PAYMENT: 'warning',
@@ -119,9 +120,10 @@ export function OrdersPage() {
     setError(null)
     try {
       await api.post(`/api/mock-gateway/pay/${intent.intentId}/complete?outcome=${outcome}`)
-      setNotice(`Mock gateway reported ${outcome}.`)
       setIntent(null)
       await refreshSelected()
+      if (outcome === 'success') setNotice('Payment received. Thank you!')
+      else setError('Your payment was declined. You can try again.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not complete payment')
     }
@@ -288,30 +290,7 @@ export function OrdersPage() {
               )}
 
               {intent && (
-                <CAlert color="info" className="d-flex flex-column gap-2">
-                  <div>
-                    Mock gateway intent <code>{intent.intentId}</code> for {money(intent.amount, intent.currency)}.
-                    This simulates a hosted payment page redirect to <code>{intent.redirectUrl}</code>.
-                  </div>
-                  <div className="d-flex gap-2">
-                    <CButton
-                      data-testid={`order-pay-success-${selected.id}`}
-                      size="sm"
-                      color="success"
-                      onClick={() => completePayment('success')}
-                    >
-                      Simulate payment success
-                    </CButton>
-                    <CButton
-                      data-testid={`order-pay-fail-${selected.id}`}
-                      size="sm"
-                      color="danger"
-                      onClick={() => completePayment('fail')}
-                    >
-                      Simulate payment failure
-                    </CButton>
-                  </div>
-                </CAlert>
+                <PaymentDialog order={selected} intent={intent} onPay={completePayment} onClose={() => setIntent(null)} />
               )}
             </div>
 

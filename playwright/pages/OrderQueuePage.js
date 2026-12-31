@@ -118,6 +118,12 @@ class OrderQueuePage extends BasePage {
     return this.byTestId('queue-city-input')
   }
 
+  /** Order ids in the order the queue shows them. */
+  async listedIds() {
+    const rows = await this.byTestId(/^queue-order-row-/).evaluateAll((all) => all.map((row) => row.dataset.testid))
+    return rows.map((testId) => testId.replace('queue-order-row-', ''))
+  }
+
   row(id) {
     return this.byTestId(`queue-order-row-${id}`)
   }

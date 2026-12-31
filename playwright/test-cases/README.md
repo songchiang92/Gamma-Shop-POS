@@ -25,9 +25,9 @@ What each automated test does, in plain language, so it can be read or followed 
 | categories | [Product categories](categories/product-categories.test-case.md) | TC-CATEGORIES-01 to 04 | [product-categories.spec.js](../tests/categories/product-categories.spec.js) |
 | dashboard | [Sales dashboard](dashboard/sales-dashboard.test-case.md) | TC-DASHBOARD-01 to 04 | [sales-dashboard.spec.js](../tests/dashboard/sales-dashboard.spec.js) |
 | journeys | [Purchase to refund](journeys/purchase-to-refund.test-case.md) | TC-JOURNEY-01 | [purchase-to-refund.spec.js](../tests/journeys/purchase-to-refund.spec.js) |
-| order-queue | [Find orders in the queue](order-queue/find-orders.test-case.md) | TC-QUEUE-01 to 03 | [find-orders.spec.js](../tests/order-queue/find-orders.spec.js) |
+| order-queue | [Find orders in the queue](order-queue/find-orders.test-case.md) | TC-QUEUE-01 to 03, 11 | [find-orders.spec.js](../tests/order-queue/find-orders.spec.js) |
 | order-queue | [Handle an order](order-queue/handle-order.test-case.md) | TC-QUEUE-04 to 10 | [handle-order.spec.js](../tests/order-queue/handle-order.spec.js) |
-| orders | [My orders](orders/my-orders.test-case.md) | TC-ORDERS-01 to 02 | [my-orders.spec.js](../tests/orders/my-orders.spec.js) |
+| orders | [My orders](orders/my-orders.test-case.md) | TC-ORDERS-01 to 03 | [my-orders.spec.js](../tests/orders/my-orders.spec.js) |
 | payments | [Pay for an order](payments/pay-for-order.test-case.md) | TC-PAYMENTS-01 to 02 | [pay-for-order.spec.js](../tests/payments/pay-for-order.spec.js) |
 | payments | [Reconcile payments](payments/reconcile.test-case.md) | TC-PAYMENTS-03 | [reconcile.spec.js](../tests/payments/reconcile.spec.js) |
 | products | [Low-stock alerts](products/low-stock-alerts.test-case.md) | TC-PRODUCTS-08 to 10 | [low-stock-alerts.spec.js](../tests/products/low-stock-alerts.spec.js) |

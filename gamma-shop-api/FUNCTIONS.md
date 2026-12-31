@@ -194,9 +194,9 @@ more than the qualifying amount. Checkout also caps the discount at the order su
 | Function | What it does | Fails with |
 |---|---|---|
 | `getOrder(requester, orderId)` | Returns one order. Customers see only their own; staff and admins see all. | 404; 403 |
-| `listMyOrders(user, Pageable)` | Pages through the user's own orders. | – |
-| `listAllOrders(status, userId, Pageable)` | Pages through all orders. Both filters are optional. | – |
-| `viewPendingOrders(Pageable)` | Pages through `PAID` orders waiting for staff. | – |
+| `listMyOrders(user, Pageable)` | Pages through the user's own orders, newest first. | – |
+| `listAllOrders(status, userId, Pageable)` | Pages through all orders, newest first. Both filters are optional. | – |
+| `viewPendingOrders(Pageable)` | Pages through `PAID` orders waiting for staff, longest waiting first. | – |
 | `find(orderId)` | Internal. Loads an order. | 404 |
 | `toResponse(order)` | Internal. Converts an order to its JSON shape. | – |
 
