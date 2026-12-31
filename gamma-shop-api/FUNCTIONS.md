@@ -77,7 +77,7 @@ CartService.addProduct
 |---|---|---|
 | `getProfile(userId)` | Returns the account's profile. | 404 |
 | `updateProfile(userId, UpdateProfileRequest)` | Replaces name, phone, address and city. Fields left out are cleared, not kept. | 404 |
-| `deleteUser(userId)` | Deletes the account, or disables it if it has orders, so order history is kept. Revokes refresh tokens. Returns a message saying which happened. | 404 |
+| `deleteUser(userId)` | Deletes the account, or disables it if it has orders, so order history is kept. Its refresh tokens stop working either way. Returns a message saying which happened. | 404 |
 | `listUsers(Pageable)` | Pages through all accounts. | – |
 | `listAssignableStaff()` | Enabled STAFF and ADMIN accounts, sorted by name. | – |
 | `disableUserAccount(userId)` | Blocks the account immediately: no new logins, refresh tokens are revoked, and access tokens already issued stop working. | 404 |
@@ -92,7 +92,7 @@ CartService.addProduct
 |---|---|---|
 | `listProducts(Pageable)` | Pages through active products. | – |
 | `getProduct(id)` | Returns one active product. | 404 missing or inactive |
-| `searchProducts(q, Pageable)` | Finds active products whose name or description contains `q`, ignoring case. | – |
+| `searchProducts(q, Pageable)` | Finds active products whose name, SKU or description contains `q`, ignoring case. | – |
 | `filterProducts(minPrice, maxPrice, inStock, Pageable)` | Filters active products by price. `inStock = true` keeps products with physical stock above 0, even if all of it is reserved. `false` and `null` do nothing. | – |
 | `listAllProducts(Pageable)` | Pages through all products, including inactive ones. | – |
 | `createProduct(ProductRequest)` | Adds a product. Active unless `active` is `false`. | 409 SKU already used |

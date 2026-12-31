@@ -119,7 +119,7 @@ New accounts are always `CUSTOMER`. Roles are seeded/managed in the DB, not via 
 |---|---|---|---|
 | GET | `/api/products` | `page`, `size` | page of `ProductResponse` (active products) |
 | GET | `/api/products/{id}` | – | `ProductResponse` `{ id, sku, name, description, price, slotQuantity, availableQuantity, active, images[], promotionCodes[], createdAt }` |
-| GET | `/api/products/search` | `q` (required), `page`, `size` | page of `ProductResponse` whose name or description contains `q` |
+| GET | `/api/products/search` | `q` (required), `page`, `size` | page of `ProductResponse` whose name, SKU or description contains `q` |
 | GET | `/api/products/filter` | `minPrice?`, `maxPrice?`, `inStock?` (bool), `page`, `size` | page of `ProductResponse` |
 
 `availableQuantity` = physical stock − quantity currently reserved by unpaid orders. `inStock=true`
