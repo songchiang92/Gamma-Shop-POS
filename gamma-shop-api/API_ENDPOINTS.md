@@ -3,6 +3,7 @@
 Every HTTP endpoint the API exposes, grouped by module. This is the same information
 Swagger UI shows at **http://localhost:8080/swagger-ui.html** — use Swagger to try calls
 interactively; use this file to scan or search.
+For what happens inside each call, see [FUNCTIONS.md](FUNCTIONS.md).
 
 Base URL: `http://localhost:8080`
 
@@ -17,7 +18,8 @@ Base URL: `http://localhost:8080`
 | `Authorization: Bearer <accessToken>` | logged-in users | `POST /api/auth/login` or `/register` → `accessToken` (valid 30 min) |
 | `X-Guest-Token: <guestToken>` | guests (cart only) | `POST /api/auth/guest` → `guestToken` |
 
-Refresh an expired access token with `POST /api/auth/refresh` (refresh token valid 7 days).
+Refresh an expired access token with `POST /api/auth/refresh` (refresh token valid 7 days). Each
+refresh token works once: save the new one from the response.
 
 ### Access levels used in the tables below
 
@@ -37,8 +39,34 @@ All errors return JSON:
 { "timestamp": "...", "status": 409, "error": "Conflict", "message": "Order is PAID, not awaiting payment" }
 ```
 
-The UI shows `message`. Common codes: `400` validation, `401` missing/expired token,
-`403` wrong role/not your resource, `404` not found, `409` state conflict.
+The UI shows `message`. Validation errors also list each bad field:
+
+```json
+{ "timestamp": "...", "status": 400, "error": "Bad Request", "message": "Validation failed",
+  "fieldErrors": { "email": "must be a well-formed email address" } }
+```
+
+| Status | When |
+|---|---|
+| `400` | A field, parameter or the JSON itself is invalid, or the request doesn't make sense (e.g. empty cart) |
+| `401` | Access token missing, invalid or expired, or its account is disabled: refresh it or log in again. Also wrong login details, or a bad refresh token, guest token or webhook signature |
+| `403` | Logged in, but wrong role or someone else's order. Also logging in to a disabled account |
+| `404` | The item or URL doesn't exist |
+| `405`, `413`, `415` | Wrong HTTP method, upload too large, or wrong content type |
+| `409` | Conflicts with the current state (e.g. order already paid, or email, SKU or promotion code already used) |
+| `429` | Too many attempts; see below |
+| `500` | Unexpected server error |
+
+### Rate limit
+
+Each IP address can make 30 calls a minute to each of these: `login`, `register`, `forgot-password`,
+`reset-password`, `guest` and `guest/convert`. After that the API returns `429` with a `Retry-After`
+header giving the seconds to wait. Change it with `AUTH_REQUESTS_PER_MINUTE`.
+
+### Calling from a browser
+
+Only the websites in `CORS_ALLOWED_ORIGINS` can call the API from a browser. By default that is the
+local UI on ports 5173 and 4173. Tools such as Postman and curl are not affected.
 
 ### Pagination
 
@@ -47,6 +75,14 @@ List endpoints that page take `?page=0&size=20` and return:
 ```json
 { "content": [ ... ], "page": 0, "size": 20, "totalElements": 42, "totalPages": 3 }
 ```
+
+`page` starts at 0 and `size` must be at least 1. The default `size` is 20, or 50 for `/api/admin/audit/user-actions`.
+
+### Formats
+
+Money is a number in MYR; trailing zeros can be dropped, so format it yourself (`99.8` means RM 99.80).
+Date-times look like `2026-12-31T15:30:00`, sometimes with fractions of a second, and have no time zone (server
+time). `?` after a field name means it is optional.
 
 ---
 
@@ -57,8 +93,8 @@ List endpoints that page take `?page=0&size=20` and return:
 | POST | `/api/auth/register` | `{ email, password (≥8), fullName, phone? }` | `201` `AuthResponse` `{ accessToken, refreshToken, tokenType, user }` |
 | POST | `/api/auth/login` | `{ email, password }` | `AuthResponse` |
 | POST | `/api/auth/refresh` | `{ refreshToken }` | `AuthResponse` (new token pair) |
-| POST | `/api/auth/logout` | – | `{ message }` — revokes the caller's refresh tokens |
-| POST | `/api/auth/forgot-password` | `{ email }` | `{ message, devResetToken }` (token is in the response because email is disabled in dev) |
+| POST | `/api/auth/logout` | – | `{ message }` — revokes all the caller's refresh tokens; send the `Authorization` header, or nothing is revoked |
+| POST | `/api/auth/forgot-password` | `{ email }` | `{ message }` (plus `devResetToken` only when `EXPOSE_RESET_TOKEN=true`, for local development) |
 | POST | `/api/auth/reset-password` | `{ token, newPassword (≥8) }` | `{ message }` |
 | POST | `/api/auth/guest` | – | `201` `{ guestToken, expiresAt, usage }` |
 | POST | `/api/auth/guest/convert` | `{ guestToken, email, password, fullName, phone? }` | `201` `AuthResponse` — creates the account **and** merges the guest cart |
@@ -72,7 +108,7 @@ New accounts are always `CUSTOMER`. Roles are seeded/managed in the DB, not via 
 | Method | Path | Body | Returns |
 |---|---|---|---|
 | GET | `/api/users/me` | – | `UserResponse` `{ id, email, fullName, phone, address, city, role, enabled, createdAt }` |
-| PUT | `/api/users/me` | `{ fullName, phone?, address?, city? }` | updated `UserResponse` |
+| PUT | `/api/users/me` | `{ fullName, phone?, address?, city? }` | updated `UserResponse` — replaces every field, so a field left out is cleared |
 | DELETE | `/api/users/me` | – | `{ message }` — hard-deletes if no orders exist, otherwise disables the account |
 
 ---
@@ -83,16 +119,21 @@ New accounts are always `CUSTOMER`. Roles are seeded/managed in the DB, not via 
 |---|---|---|---|
 | GET | `/api/products` | `page`, `size` | page of `ProductResponse` (active products) |
 | GET | `/api/products/{id}` | – | `ProductResponse` `{ id, sku, name, description, price, slotQuantity, availableQuantity, active, images[], promotionCodes[], createdAt }` |
-| GET | `/api/products/search` | `q` (required), `page`, `size` | page of `ProductResponse` matching name/SKU |
+| GET | `/api/products/search` | `q` (required), `page`, `size` | page of `ProductResponse` whose name or description contains `q` |
 | GET | `/api/products/filter` | `minPrice?`, `maxPrice?`, `inStock?` (bool), `page`, `size` | page of `ProductResponse` |
 
-`availableQuantity` = physical stock − quantity currently reserved by unpaid orders.
+`availableQuantity` = physical stock − quantity currently reserved by unpaid orders. `inStock=true`
+checks physical stock, so a fully reserved product still appears; `inStock=false` has no effect.
 
 ---
 
 ## Cart — `/api/cart` (Guest/User)
 
-Works with either token. A guest cart is later merged on login/registration.
+Works with either token; if both are sent, the user's cart is used. Logging in or registering does
+**not** merge the guest cart by itself: call `/api/cart/merge` afterwards, or register with
+`/api/auth/guest/convert`, which merges it for you.
+
+Each item is `{ productId, productName, unitPrice, quantity, lineTotal }`.
 
 | Method | Path | Body | Returns |
 |---|---|---|---|
@@ -110,7 +151,7 @@ Works with either token. A guest cart is later merged on login/registration.
 
 | Method | Path | Query | Returns |
 |---|---|---|---|
-| GET | `/api/promotions/validate` | `code` | `{ valid, code, discountType, estimatedDiscount }` — estimate is against the caller's current cart; `400` if the cart is empty or the code is invalid |
+| GET | `/api/promotions/validate` | `code` | `{ valid, code, discountType, estimatedDiscount }` — estimate is against the caller's current cart; `404` if the code is unknown; `400` if it isn't active, doesn't apply to the cart, or the cart is empty |
 
 ---
 
@@ -159,7 +200,7 @@ Stands in for the external hosted payment page so the flow is testable locally.
 | Method | Path | Query | Returns |
 |---|---|---|---|
 | GET | `/api/mock-gateway/pay/{intentId}` | – | `{ gateway, intentId, instructions }` — the "payment page" |
-| POST | `/api/mock-gateway/pay/{intentId}/complete` | `outcome=success` \| `fail` | `{ intentId, outcome, gatewayRef, message }` — signs a webhook and delivers it to `/api/payments/webhook` |
+| POST | `/api/mock-gateway/pay/{intentId}/complete` | `outcome=success` \| `fail` | `{ intentId, outcome, gatewayRef, message }` — signs the result and processes it the same way as a real webhook |
 
 ---
 
@@ -167,7 +208,7 @@ Stands in for the external hosted payment page so the flow is testable locally.
 
 | Method | Path | Body | Returns |
 |---|---|---|---|
-| POST | `/api/refunds` | `{ orderId, reason }` | `201` `RefundResponse` `{ id, orderId, orderNumber, requestedByEmail, reason, status, reviewNote, createdAt, reviewedAt }` — order must be paid or later |
+| POST | `/api/refunds` | `{ orderId, reason }` | `201` `RefundResponse` `{ id, orderId, orderNumber, requestedByEmail, reason, status, reviewNote, createdAt, reviewedAt }` — own orders only, once paid; one pending request per order |
 | GET | `/api/refunds` | – | `RefundResponse[]` — the caller's own requests |
 
 ---
@@ -207,7 +248,7 @@ Group paid orders onto vans by delivery city.
 
 | Method | Path | Body / Query | Returns |
 |---|---|---|---|
-| GET | `/api/admin/shipments/unassigned` | `city?` | `ShipmentOrderResponse[]` — paid/handled orders not yet on a van |
+| GET | `/api/admin/shipments/unassigned` | `city?` | `ShipmentOrderResponse[]` `{ orderId, orderNumber, status, userEmail, shippingAddress, shippingCity, itemCount, grandTotal }` — paid/handled orders not yet on a van |
 | GET | `/api/admin/shipments` | `status?` = `PLANNING` \| `DISPATCHED` | `ShipmentResponse[]` `{ id, vanLabel, city, capacity, status, orders[], loadedCount, createdAt, dispatchedAt }` |
 | GET | `/api/admin/shipments/{id}` | – | `ShipmentResponse` |
 | POST | `/api/admin/shipments` | `{ vanLabel, city?, capacity? (default 12) }` | `201` `ShipmentResponse` |
@@ -235,10 +276,10 @@ Group paid orders onto vans by delivery city.
 | GET | `/api/admin/products` | `page`, `size` | page of `ProductResponse` (incl. inactive) |
 | POST | `/api/admin/products` | `{ sku, name, description?, price, slotQuantity, active? }` | `201` `ProductResponse` |
 | PUT | `/api/admin/products/{id}` | same as POST | `ProductResponse` |
-| DELETE | `/api/admin/products/{id}` | – | `{ message }` — blocked if the product has orders |
+| DELETE | `/api/admin/products/{id}` | – | `{ message }` — if the product is in any order, it is deactivated instead of deleted; `message` says which |
 | PATCH | `/api/admin/products/{id}/slot` | `{ quantity (≥0) }` | `ProductResponse` — **set** absolute stock |
 | POST | `/api/admin/products/{id}/reslot` | `{ quantity (≥0) }` | `ProductResponse` — **add** stock (restock) |
-| POST | `/api/admin/products/{id}/images` | `multipart/form-data`: `file`, `sortOrder?` | `201` `ProductImageResponse` `{ id, imageUrl, sortOrder }` |
+| POST | `/api/admin/products/{id}/images` | `multipart/form-data`: `file`, `sortOrder?` | `201` `ProductImageResponse` `{ id, imageUrl, sortOrder }` — images only, up to 5 MB each and 5 per product |
 | DELETE | `/api/admin/products/{id}/images/{imageId}` | – | `{ message }` |
 | PUT | `/api/admin/products/{id}/images/order` | `{ imageIds: [ ... ] }` | `ProductImageResponse[]` — reorders |
 
@@ -252,7 +293,7 @@ Uploaded images are served from `/uploads/**` (Public).
 | GET | `/api/admin/promotions/{id}` | – | `PromotionResponse` |
 | POST | `/api/admin/promotions` | `{ code, name, description?, discountType (PERCENTAGE\|FIXED), discountValue, startsAt?, endsAt?, active? }` | `201` `PromotionResponse` |
 | PUT | `/api/admin/promotions/{id}` | same as POST | `PromotionResponse` |
-| DELETE | `/api/admin/promotions/{id}` | – | `{ message }` |
+| DELETE | `/api/admin/promotions/{id}` | – | `{ message }` — if an order used it, it is deactivated instead of deleted; `message` says which |
 | POST | `/api/admin/promotions/{id}/products/{productId}` | – | `PromotionResponse` — target the promo at a product |
 | DELETE | `/api/admin/promotions/{id}/products/{productId}` | – | `PromotionResponse` |
 | POST | `/api/admin/promotions/{id}/notify` | – | `{ message, recipients }` — queues a broadcast notification to all customers |
@@ -264,7 +305,7 @@ An empty `productIds` means the promo applies to the whole cart.
 | Method | Path | Body / Query | Returns |
 |---|---|---|---|
 | GET | `/api/admin/refunds` | `status?` = `PENDING`\|`APPROVED`\|`REJECTED`, `page`, `size` | page of `RefundResponse` |
-| POST | `/api/admin/refunds/{id}/approve` | `{ note? }` | `RefundResponse` — order → `REFUNDED`, stock restored, payment → `REFUNDED` |
+| POST | `/api/admin/refunds/{id}/approve` | `{ note? }` | `RefundResponse` — order → `REFUNDED`, stock restored, payment → `REFUNDED` (records only; no money is sent back) |
 | POST | `/api/admin/refunds/{id}/reject` | `{ note? }` | `RefundResponse` |
 
 ## Payment reconciliation — `/api/admin/payments` (Admin)
@@ -278,11 +319,12 @@ An empty `productIds` means the promo applies to the whole cart.
 | Method | Path | Query | Returns |
 |---|---|---|---|
 | GET | `/api/admin/users` | `page`, `size` | page of `UserResponse` (all accounts) |
-| POST | `/api/admin/users/{id}/disable` | – | `UserResponse` — disables login and revokes refresh tokens |
+| POST | `/api/admin/users/{id}/disable` | – | `UserResponse` — blocks the account immediately, including existing logins |
 
 ## Reports — `/api/admin/reports` (Admin)
 
 Every endpoint takes `?format=json` (default) `| csv | pdf`. `csv`/`pdf` download a file.
+Dates include both the start and end day. Only paid orders count; refunded ones are left out.
 
 | Method | Path | Query | JSON shape |
 |---|---|---|---|
@@ -298,8 +340,72 @@ Every endpoint takes `?format=json` (default) `| csv | pdf`. `csv`/`pdf` downloa
 
 The scheduler runs these automatically:
 
-| Job | Effect |
-|---|---|
-| Payment timeout | intents pending > 30 min → `TIMEOUT`, stock reservation released |
-| Reservation expiry | stale reservations for unpaid orders are freed |
-| Abandoned cart | reminder notification for carts left untouched |
+| Job | Runs | Effect |
+|---|---|---|
+| Payment timeout | every 5 min | payments unfinished after 30 min → `TIMEOUT`, stock reservation released; the order can still be retried |
+| Reservation expiry | every 5 min | reservations older than 30 min are released |
+| Abandoned cart | every hour | reminds registered users whose cart has been untouched for 24 hours |
+
+---
+
+## Worked example: buy something
+
+Needs the app running locally with the demo accounts. Values in responses will differ.
+
+**1. Log in** and copy `accessToken` from the response.
+
+```bash
+curl -X POST http://localhost:8080/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"customer@gammashop.local","password":"Customer123!"}'
+```
+
+```json
+{ "accessToken": "eyJ...", "refreshToken": "5f0c...", "tokenType": "Bearer",
+  "user": { "id": 3, "email": "customer@gammashop.local", "role": "CUSTOMER", "enabled": true } }
+```
+
+The `user` object is shortened here. In the next steps, replace `<token>` with your access token.
+
+**2. Add a product to the cart**
+
+```bash
+curl -X POST http://localhost:8080/api/cart/items \
+  -H "Authorization: Bearer <token>" -H "Content-Type: application/json" \
+  -d '{"productId":1,"quantity":2}'
+```
+
+```json
+{ "cartId": 1, "subtotal": 99.8, "updatedAt": "2026-12-31T15:30:00",
+  "items": [ { "productId": 1, "productName": "Gamma T-Shirt", "unitPrice": 49.9, "quantity": 2, "lineTotal": 99.8 } ] }
+```
+
+**3. Place the order** and note its `id`. `WELCOME10` is a sample code that expires 90 days after the
+database was created.
+
+```bash
+curl -X POST http://localhost:8080/api/orders \
+  -H "Authorization: Bearer <token>" -H "Content-Type: application/json" \
+  -d '{"promotionCode":"WELCOME10","shippingAddress":"1 Jalan Contoh","shippingCity":"Kuala Lumpur"}'
+```
+
+```json
+{ "id": 1, "orderNumber": "ORD-20261231-7KQ2MX", "status": "PENDING_PAYMENT",
+  "subtotal": 99.8, "discountTotal": 9.98, "grandTotal": 89.82, "promotionCode": "WELCOME10" }
+```
+
+The response is shortened here.
+
+**4. Start the payment** and note the `intentId`.
+
+```bash
+curl -X POST http://localhost:8080/api/payments/intent/1 -H "Authorization: Bearer <token>"
+```
+
+**5. Pay** with the mock gateway. The order becomes `PAID`.
+
+```bash
+curl -X POST "http://localhost:8080/api/mock-gateway/pay/<intentId>/complete?outcome=success"
+```
+
+These commands are for Git Bash, macOS or Linux. On Windows PowerShell, use Swagger UI or Postman instead.

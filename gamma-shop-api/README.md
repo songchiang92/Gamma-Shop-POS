@@ -5,6 +5,9 @@ implementing every module from the Project Gamma spreadsheet. There is **no UI**
 you interact with the API through **Swagger UI** (built in, runs in your browser),
 Postman, or the included `requests.http` file.
 
+**More documentation:** [API endpoints](API_ENDPOINTS.md) · [Function reference](FUNCTIONS.md) ·
+[Database setup](DATABASE_SETUP.md)
+
 ---
 
 ## 1. What was built (spreadsheet → code)
