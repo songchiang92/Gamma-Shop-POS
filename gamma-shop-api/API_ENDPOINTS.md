@@ -263,7 +263,7 @@ Group paid orders onto vans by delivery city.
 | Method | Path | Query | Returns |
 |---|---|---|---|
 | GET | `/api/admin/audit/orders/{orderId}` | – | `OrderAuditEntry[]` `{ id, actorId, action, fromStatus, toStatus, details, createdAt }` |
-| GET | `/api/admin/audit/user-actions` | `userId?`, `page`, `size` | page of `UserActionEntry` `{ id, userId, action, details, createdAt }` |
+| GET | `/api/admin/audit/user-actions` | `userId?`, `role?` = `CUSTOMER`\|`STAFF`\|`ADMIN`, `page`, `size` | page of `UserActionEntry` `{ id, userId, userEmail, userRole, action, details, createdAt }`, newest first. The three user fields are `null` for guests and deleted accounts. Every recorded action is listed in [FUNCTIONS.md](FUNCTIONS.md#audit) |
 
 ---
 

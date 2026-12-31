@@ -1,5 +1,6 @@
 package com.projectgamma.ecommerce.payment;
 
+import com.projectgamma.ecommerce.audit.AuditService;
 import com.projectgamma.ecommerce.common.exception.ApiException;
 import com.projectgamma.ecommerce.inventory.InventoryService;
 import com.projectgamma.ecommerce.notification.NotificationService;
@@ -48,6 +49,7 @@ public class PaymentService {
     private final OrderService orderService;
     private final InventoryService inventoryService;
     private final NotificationService notificationService;
+    private final AuditService auditService;
 
     @Value("${app.payment.webhook-secret}")
     private String webhookSecret;
@@ -70,6 +72,7 @@ public class PaymentService {
         if (order.getStatus() != OrderStatus.PENDING_PAYMENT) {
             throw ApiException.conflict("Order is " + order.getStatus() + ", not awaiting payment");
         }
+        auditService.track(requester, "START_PAYMENT", "Order " + order.getOrderNumber());
         // reuse an open intent if one exists
         List<Payment> history = paymentRepository.findByOrderIdOrderByCreatedAtDesc(orderId);
         for (Payment payment : history) {
@@ -96,6 +99,7 @@ public class PaymentService {
         if (last != PaymentStatus.FAILED && last != PaymentStatus.TIMEOUT) {
             throw ApiException.conflict("Last payment attempt is " + last + "; retry is only possible after FAILED or TIMEOUT");
         }
+        auditService.track(requester, "RETRY_PAYMENT", "Order " + order.getOrderNumber());
         // a timeout releases the stock lock, so re-reserve if needed
         if (inventoryService.activeReservationCount(order) == 0) {
             inventoryService.reserveForOrder(order);
@@ -145,6 +149,7 @@ public class PaymentService {
             payment.setGatewayRef(payload.gatewayRef());
             paymentRepository.save(payment);
             orderService.markPaid(payment.getOrder(), null);
+            trackResult(payment, "PAYMENT_SUCCESS");
         } else {
             handlePaymentFailure(payment, payload.gatewayRef());
         }
@@ -158,7 +163,15 @@ public class PaymentService {
         paymentRepository.save(payment);
         orderService.audit(payment.getOrder(), null, "PAYMENT_FAILED", null, null,
                 "Gateway reported failure for intent " + payment.getIntentId());
+        trackResult(payment, "PAYMENT_FAILED");
         log.info("Payment {} marked FAILED", payment.getIntentId());
+    }
+
+    /** The gateway reports the result, but it is the customer who paid. */
+    private void trackResult(Payment payment, String action) {
+        Order order = payment.getOrder();
+        auditService.track(order.getUser(), action, "Order " + order.getOrderNumber() + ": "
+                + payment.getAmount() + " " + payment.getCurrency());
     }
 
     // ---------- timeout & refund ----------

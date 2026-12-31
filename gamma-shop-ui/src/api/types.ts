@@ -197,6 +197,9 @@ export interface OrderAuditEntry {
 export interface UserActionEntry {
   id: number
   userId: number | null
+  /** null for guests and for accounts that have been deleted */
+  userEmail: string | null
+  userRole: Role | null
   action: string
   details: string | null
   createdAt: string

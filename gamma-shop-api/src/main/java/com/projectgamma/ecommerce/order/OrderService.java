@@ -142,7 +142,6 @@ public class OrderService {
         cartService.clearCartEntity(cart);
         audit(order, user, "ORDER_CREATED", null, OrderStatus.PENDING_PAYMENT,
                 "Order created with " + order.getItems().size() + " item type(s)");
-        auditService.track(user, "CREATE_ORDER", "Order " + order.getOrderNumber());
         notificationService.orderConfirmation(order);
         return toResponse(order);
     }
@@ -265,11 +264,7 @@ public class OrderService {
                     + "Use a refund request for paid orders.");
         }
         inventoryService.releaseForOrder(order);
-        Order updated = transition(order, OrderStatus.CANCELLED, actor, "ORDER_CANCELLED", "Order cancelled");
-        if (actor != null) {
-            auditService.track(actor, "CANCEL_ORDER", "Order " + order.getOrderNumber());
-        }
-        return updated;
+        return transition(order, OrderStatus.CANCELLED, actor, "ORDER_CANCELLED", "Order cancelled");
     }
 
     /** Middle office cancel of an unpaid order, in a single transaction. */
@@ -341,6 +336,7 @@ public class OrderService {
                 .note(text)
                 .build();
         note = orderNoteRepository.save(note);
+        audit(order, author, "NOTE_ADDED", null, null, "Note added");
         return new OrderNoteResponse(note.getId(), author.getEmail(), note.getNote(), note.getCreatedAt());
     }
 
@@ -364,6 +360,7 @@ public class OrderService {
                 .orElseThrow(() -> ApiException.notFound("Order not found"));
     }
 
+    /** Adds to the order's history and, when a person did it, to that person's action log. */
     public void audit(Order order, User actor, String action, OrderStatus from, OrderStatus to, String details) {
         OrderAuditLog log = OrderAuditLog.builder()
                 .order(order)
@@ -374,6 +371,11 @@ public class OrderService {
                 .details(details)
                 .build();
         orderAuditLogRepository.save(log);
+        if (actor != null) {
+            String change = from == null || to == null ? "" : " from " + from + " to " + to;
+            auditService.track(actor, action, "Order " + order.getOrderNumber() + change
+                    + (details == null ? "" : ": " + details));
+        }
     }
 
     @Transactional(readOnly = true)

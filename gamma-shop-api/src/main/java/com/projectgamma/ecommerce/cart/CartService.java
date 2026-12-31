@@ -1,5 +1,7 @@
 package com.projectgamma.ecommerce.cart;
 
+import com.projectgamma.ecommerce.audit.AuditService;
+import com.projectgamma.ecommerce.audit.Changes;
 import com.projectgamma.ecommerce.auth.GuestSession;
 import com.projectgamma.ecommerce.auth.GuestSessionRepository;
 import com.projectgamma.ecommerce.cart.dto.AddToCartRequest;
@@ -41,6 +43,7 @@ public class CartService {
     private final UserRepository userRepository;
     private final InventoryService inventoryService;
     private final NotificationService notificationService;
+    private final AuditService auditService;
 
     // ---------- public API ----------
 
@@ -71,6 +74,7 @@ public class CartService {
         } else {
             existing.setQuantity(newQuantity);
         }
+        track(user, "ADD_TO_CART", request.quantity() + " x " + product.getName());
         cart.setUpdatedAt(LocalDateTime.now());
         return toResponse(cartRepository.save(cart));
     }
@@ -84,11 +88,14 @@ public class CartService {
                 .orElseThrow(() -> ApiException.notFound("This product is not in the cart"));
         if (quantity == 0) {
             cart.getItems().remove(item);
+            track(user, "REMOVE_FROM_CART", item.getProduct().getName());
         } else {
             int available = inventoryService.availableQuantity(item.getProduct());
             if (quantity > available) {
                 throw ApiException.badRequest("Only " + available + " available");
             }
+            track(user, "UPDATE_CART", item.getProduct().getName() + ": "
+                    + new Changes().add("quantity", item.getQuantity(), quantity));
             item.setQuantity(quantity);
         }
         cart.setUpdatedAt(LocalDateTime.now());
@@ -106,6 +113,7 @@ public class CartService {
         cart.getItems().clear();
         cart.setUpdatedAt(LocalDateTime.now());
         cartRepository.save(cart);
+        track(user, "CLEAR_CART", "Cart emptied");
     }
 
     /** mergeGuestCartWithUserCart(): quantities of identical products are summed. */
@@ -133,6 +141,7 @@ public class CartService {
                 }
             }
             cartRepository.delete(guestCart);
+            track(user, "MERGE_GUEST_CART", guestCart.getItems().size() + " item type(s) kept from the guest cart");
         }
         userCart.setUpdatedAt(LocalDateTime.now());
         return toResponse(cartRepository.save(userCart));
@@ -170,6 +179,11 @@ public class CartService {
     }
 
     // ---------- helpers ----------
+
+    /** Guests have no account, so the details say it was a guest. */
+    private void track(User user, String action, String details) {
+        auditService.track(user, action, user == null ? "Guest: " + details : details);
+    }
 
     private Cart resolve(User user, String guestToken, boolean createIfMissing) {
         if (user != null) {

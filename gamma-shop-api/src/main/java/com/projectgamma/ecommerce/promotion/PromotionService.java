@@ -1,5 +1,7 @@
 package com.projectgamma.ecommerce.promotion;
 
+import com.projectgamma.ecommerce.audit.AuditService;
+import com.projectgamma.ecommerce.audit.Changes;
 import com.projectgamma.ecommerce.common.dto.PageResponse;
 import com.projectgamma.ecommerce.common.exception.ApiException;
 import com.projectgamma.ecommerce.notification.NotificationService;
@@ -36,6 +38,7 @@ public class PromotionService {
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final AuditService auditService;
 
     /** One line of a (potential) order: productId + money amount of that line. */
     public record Line(Long productId, BigDecimal amount) {
@@ -68,6 +71,8 @@ public class PromotionService {
                 .endsAt(request.endsAt())
                 .active(request.active() == null || request.active())
                 .build();
+        auditService.track("CREATE_PROMOTION", promotion.getCode() + ", " + promotion.getDiscountType()
+                + " " + promotion.getDiscountValue());
         return PromotionResponse.from(promotionRepository.save(promotion));
     }
 
@@ -77,6 +82,16 @@ public class PromotionService {
         if (promotionRepository.existsByCodeAndIdNot(request.code(), id)) {
             throw ApiException.conflict("A promotion with this code already exists");
         }
+        auditService.track("UPDATE_PROMOTION", promotion.getCode() + ": " + new Changes()
+                .add("code", promotion.getCode(), request.code())
+                .add("name", promotion.getName(), request.name())
+                .add("type", promotion.getDiscountType(), request.discountType())
+                .add("discount", promotion.getDiscountValue(), request.discountValue())
+                .add("start", promotion.getStartsAt(), request.startsAt())
+                .add("end", promotion.getEndsAt(), request.endsAt())
+                .add("active", promotion.isActive(),
+                        request.active() == null ? promotion.isActive() : request.active())
+                .addNameOnly("description", promotion.getDescription(), request.description()));
         promotion.setCode(request.code());
         promotion.setName(request.name());
         promotion.setDescription(request.description());
@@ -96,9 +111,11 @@ public class PromotionService {
         if (orderRepository.existsByPromotionId(id)) {
             promotion.setActive(false);
             promotionRepository.save(promotion);
+            auditService.track("DELETE_PROMOTION", promotion.getCode() + " deactivated, because orders used it");
             return "Promotion was used by past orders, so it was deactivated instead of deleted.";
         }
         promotionRepository.delete(promotion);
+        auditService.track("DELETE_PROMOTION", promotion.getCode() + " deleted");
         return "Promotion deleted.";
     }
 
@@ -110,6 +127,7 @@ public class PromotionService {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> ApiException.notFound("Product not found"));
         promotion.getProducts().add(product);
+        auditService.track("ADD_PROMOTION_PRODUCT", promotion.getCode() + ": " + product.getName());
         return PromotionResponse.from(promotionRepository.save(promotion));
     }
 
@@ -117,6 +135,7 @@ public class PromotionService {
     public PromotionResponse removeFromProduct(Long promotionId, Long productId) {
         Promotion promotion = find(promotionId);
         promotion.getProducts().removeIf(product -> product.getId().equals(productId));
+        auditService.track("REMOVE_PROMOTION_PRODUCT", promotion.getCode() + ": product ID " + productId);
         return PromotionResponse.from(promotionRepository.save(promotion));
     }
 
@@ -174,6 +193,7 @@ public class PromotionService {
         for (User customer : customers) {
             notificationService.promotionNotification(customer, promotion);
         }
+        auditService.track("NOTIFY_PROMOTION", promotion.getCode() + " sent to " + customers.size() + " customer(s)");
         return customers.size();
     }
 

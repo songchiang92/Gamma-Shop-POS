@@ -1,5 +1,6 @@
 package com.projectgamma.ecommerce.order;
 
+import com.projectgamma.ecommerce.audit.AuditService;
 import com.projectgamma.ecommerce.common.dto.PageResponse;
 import com.projectgamma.ecommerce.order.dto.*;
 import com.projectgamma.ecommerce.security.CustomUserDetails;
@@ -29,6 +30,7 @@ public class MiddleOfficeController {
     private final OrderService orderService;
     private final InvoiceService invoiceService;
     private final UserService userService;
+    private final AuditService auditService;
 
     /** STAFF/ADMIN users an order can be assigned to - populates the assignee picker. */
     @GetMapping("/assignable-staff")
@@ -116,6 +118,7 @@ public class MiddleOfficeController {
     @GetMapping("/{id}/invoice")
     public ResponseEntity<byte[]> printInvoice(@PathVariable Long id) {
         byte[] pdf = invoiceService.generateInvoicePdf(id);
+        auditService.track("DOWNLOAD_INVOICE", "Order ID " + id);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=invoice-" + id + ".pdf")

@@ -1,5 +1,7 @@
 package com.projectgamma.ecommerce.shipment;
 
+import com.projectgamma.ecommerce.audit.AuditService;
+import com.projectgamma.ecommerce.audit.Changes;
 import com.projectgamma.ecommerce.common.exception.ApiException;
 import com.projectgamma.ecommerce.order.Order;
 import com.projectgamma.ecommerce.order.OrderRepository;
@@ -36,6 +38,7 @@ public class ShipmentService {
     private final ShipmentRepository shipmentRepository;
     private final OrderRepository orderRepository;
     private final OrderService orderService;
+    private final AuditService auditService;
 
     @Transactional(readOnly = true)
     public List<ShipmentOrderResponse> listUnassignedOrders(String city) {
@@ -76,6 +79,7 @@ public class ShipmentService {
         if (shipment.getCapacity() < 1) {
             throw ApiException.badRequest("Capacity must be at least 1.");
         }
+        auditService.track("CREATE_VAN", shipment.getVanLabel() + ", capacity " + shipment.getCapacity());
         return toResponse(shipmentRepository.save(shipment));
     }
 
@@ -114,6 +118,7 @@ public class ShipmentService {
         }
 
         order.setShipment(shipment);
+        auditService.track("LOAD_VAN", "Order " + order.getOrderNumber() + " onto " + shipment.getVanLabel());
         orderRepository.save(order);
         return toResponse(find(shipmentId));
     }
@@ -129,6 +134,7 @@ public class ShipmentService {
             throw ApiException.badRequest("That order isn't loaded on this van.");
         }
         order.setShipment(null);
+        auditService.track("UNLOAD_VAN", "Order " + order.getOrderNumber() + " off " + shipment.getVanLabel());
         orderRepository.save(order);
         return toResponse(find(shipmentId));
     }
@@ -146,6 +152,8 @@ public class ShipmentService {
             throw ApiException.badRequest(
                     "Van " + shipment.getVanLabel() + " already has " + loaded + " orders loaded - capacity can't go below that.");
         }
+        auditService.track("CHANGE_VAN_CAPACITY", shipment.getVanLabel() + ": "
+                + new Changes().add("capacity", shipment.getCapacity(), capacity));
         shipment.setCapacity(capacity);
         return toResponse(shipmentRepository.save(shipment));
     }
@@ -172,6 +180,7 @@ public class ShipmentService {
 
         shipment.setStatus(ShipmentStatus.DISPATCHED);
         shipment.setDispatchedAt(LocalDateTime.now());
+        auditService.track("DISPATCH_VAN", shipment.getVanLabel() + " with " + orders.size() + " order(s)");
         return toResponse(shipmentRepository.save(shipment));
     }
 
@@ -186,6 +195,7 @@ public class ShipmentService {
         }
         orderRepository.saveAll(orders);
         shipmentRepository.delete(shipment);
+        auditService.track("CANCEL_VAN", shipment.getVanLabel() + ", " + orders.size() + " order(s) released");
     }
 
     // ---------- helpers ----------

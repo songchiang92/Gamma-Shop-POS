@@ -11,6 +11,8 @@ import com.lowagie.text.Phrase;
 import com.lowagie.text.pdf.PdfPCell;
 import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfWriter;
+import com.projectgamma.ecommerce.audit.AuditService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -28,7 +30,10 @@ import java.util.List;
  * Any report is passed as (headers, rows) and rendered in the requested format.
  */
 @Service
+@RequiredArgsConstructor
 public class ExportService {
+
+    private final AuditService auditService;
 
     /**
      * format = json | csv | pdf. For json the given jsonBody is returned as-is.
@@ -37,6 +42,7 @@ public class ExportService {
                                      List<String> headers, List<List<String>> rows, Object jsonBody) {
         if ("csv".equalsIgnoreCase(format)) {
             byte[] csv = toCsv(headers, rows).getBytes(StandardCharsets.UTF_8);
+            auditService.track("EXPORT_REPORT", title + " as CSV");
             return ResponseEntity.ok()
                     .contentType(MediaType.parseMediaType("text/csv"))
                     .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filenameBase + ".csv")
@@ -44,6 +50,7 @@ public class ExportService {
         }
         if ("pdf".equalsIgnoreCase(format)) {
             byte[] pdf = toPdf(title, headers, rows);
+            auditService.track("EXPORT_REPORT", title + " as PDF");
             return ResponseEntity.ok()
                     .contentType(MediaType.APPLICATION_PDF)
                     .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filenameBase + ".pdf")

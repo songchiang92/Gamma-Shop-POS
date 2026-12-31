@@ -162,8 +162,9 @@ dispatch, or **Mark shipped**) → **Mark completed**.
 **Audit log**:
 - **Order history** — enter an order ID → **Look up**. Shows every event: creation,
   payments, status changes, assignment, refund — with actor and timestamp.
-- **User actions** — optional user ID → **Load**. Registrations, logins, checkouts,
-  cancellations, etc.
+- **User actions** — everything customers, staff and admins did, newest first, with who did it
+  and what changed. Filter by user ID or **Done by** (customers, staff, admins) → **Load**.
+  **Older** and **Newer** move through the pages.
 
 ---
 

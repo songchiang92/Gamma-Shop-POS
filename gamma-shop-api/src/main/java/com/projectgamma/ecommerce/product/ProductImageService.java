@@ -1,5 +1,6 @@
 package com.projectgamma.ecommerce.product;
 
+import com.projectgamma.ecommerce.audit.AuditService;
 import com.projectgamma.ecommerce.common.exception.ApiException;
 import com.projectgamma.ecommerce.product.dto.ProductImageResponse;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,7 @@ public class ProductImageService {
 
     private final ProductRepository productRepository;
     private final ProductImageRepository productImageRepository;
+    private final AuditService auditService;
 
     @Value("${app.uploads.dir}")
     private String uploadsDir;
@@ -64,6 +66,7 @@ public class ProductImageService {
                 .imageUrl("/uploads/products/" + filename)
                 .sortOrder(sortOrder)
                 .build();
+        auditService.track("UPLOAD_PRODUCT_IMAGE", product.getName());
         return ProductImageResponse.from(productImageRepository.save(image));
     }
 
@@ -82,6 +85,7 @@ public class ProductImageService {
             log.warn("Could not delete image file: {}", ex.getMessage());
         }
         productImageRepository.delete(image);
+        auditService.track("DELETE_PRODUCT_IMAGE", image.getProduct().getName());
     }
 
     /** updateImageOrder(): sortOrder is set by the position in the given id list. */
@@ -95,6 +99,7 @@ public class ProductImageService {
             }
         }
         productImageRepository.saveAll(images);
+        auditService.track("REORDER_PRODUCT_IMAGES", "Product ID " + productId);
         return productImageRepository.findByProductIdOrderBySortOrderAsc(productId)
                 .stream().map(ProductImageResponse::from).toList();
     }

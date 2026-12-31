@@ -120,6 +120,7 @@ public class AuthService {
                 .build();
         passwordResetTokenRepository.save(token);
         notificationService.passwordReset(user, token.getToken());
+        auditService.track(user, "REQUEST_PASSWORD_RESET", "Password reset requested");
         if (!exposeResetToken) {
             // identical to the unknown-email response above
             return Map.of("message", "If the email exists, a reset link has been sent.");
@@ -147,6 +148,7 @@ public class AuthService {
             refreshToken.setRevoked(true);
         }
         refreshTokenRepository.saveAll(tokens);
+        auditService.track(user, "RESET_PASSWORD", "Password changed with a reset token");
     }
 
     @Transactional
@@ -156,6 +158,7 @@ public class AuthService {
                 .expiresAt(LocalDateTime.now().plusDays(7))
                 .build();
         guestSessionRepository.save(session);
+        auditService.track(null, "START_GUEST_SESSION", "Guest: started browsing");
         return new GuestSessionResponse(session.getToken(), session.getExpiresAt(),
                 "Send this value in the X-Guest-Token header on /api/cart endpoints.");
     }

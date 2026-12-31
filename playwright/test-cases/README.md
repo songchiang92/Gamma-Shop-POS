@@ -14,7 +14,8 @@ What each automated test does, in plain language, so it can be read or followed 
 |---|---|---|---|
 | access-control | [Menus and disabling accounts](access-control/menus-and-disabling-accounts.test-case.md) | TC-ACCESS-01 to 05 | [menus-and-disabling-accounts.spec.js](../tests/access-control/menus-and-disabling-accounts.spec.js) |
 | api-only | [API functions without a screen](api-only/endpoints-without-a-screen.test-case.md) | TC-API-01 to 07 | [endpoints-without-a-screen.spec.js](../tests/api-only/endpoints-without-a-screen.spec.js) |
-| audit | [View the audit log](audit/view-audit-log.test-case.md) | TC-AUDIT-01 to 02 | [view-audit-log.spec.js](../tests/audit/view-audit-log.spec.js) |
+| audit | [Every action is recorded](audit/every-action-is-recorded.test-case.md) | TC-AUDIT-07 to 11 | [every-action-is-recorded.spec.js](../tests/audit/every-action-is-recorded.spec.js) |
+| audit | [View the audit log](audit/view-audit-log.test-case.md) | TC-AUDIT-01 to 06 | [view-audit-log.spec.js](../tests/audit/view-audit-log.spec.js) |
 | auth | [Guest cart kept after registering](auth/guest-cart-to-account.test-case.md) | TC-AUTH-01 | [guest-cart-to-account.spec.js](../tests/auth/guest-cart-to-account.spec.js) |
 | auth | [Log in and register](auth/login-and-register.test-case.md) | TC-AUTH-02 to 07 | [login-and-register.spec.js](../tests/auth/login-and-register.spec.js) |
 | auth | [Reset a password](auth/password-reset.test-case.md) | TC-AUTH-08 to 09 | [password-reset.spec.js](../tests/auth/password-reset.spec.js) |

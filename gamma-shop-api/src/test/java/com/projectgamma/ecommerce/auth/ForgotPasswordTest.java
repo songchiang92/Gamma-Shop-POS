@@ -1,5 +1,6 @@
 package com.projectgamma.ecommerce.auth;
 
+import com.projectgamma.ecommerce.audit.AuditService;
 import com.projectgamma.ecommerce.auth.dto.ForgotPasswordRequest;
 import com.projectgamma.ecommerce.notification.NotificationService;
 import com.projectgamma.ecommerce.user.User;
@@ -29,6 +30,8 @@ class ForgotPasswordTest {
     private PasswordResetTokenRepository passwordResetTokenRepository;
     @Mock
     private NotificationService notificationService;
+    @Mock
+    private AuditService auditService;
     @InjectMocks
     private AuthService authService;
 

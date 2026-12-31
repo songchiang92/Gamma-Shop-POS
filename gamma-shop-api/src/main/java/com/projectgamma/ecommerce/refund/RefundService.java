@@ -1,6 +1,5 @@
 package com.projectgamma.ecommerce.refund;
 
-import com.projectgamma.ecommerce.audit.AuditService;
 import com.projectgamma.ecommerce.common.dto.PageResponse;
 import com.projectgamma.ecommerce.common.exception.ApiException;
 import com.projectgamma.ecommerce.order.Order;
@@ -36,7 +35,6 @@ public class RefundService {
     private final OrderService orderService;
     private final PaymentService paymentService;
     private final UserRepository userRepository;
-    private final AuditService auditService;
 
     @Transactional
     public RefundResponse create(User requester, CreateRefundRequest request) {
@@ -58,7 +56,6 @@ public class RefundService {
                 .build();
         refund = refundRequestRepository.save(refund);
         orderService.audit(order, requester, "REFUND_REQUESTED", null, null, request.reason());
-        auditService.track(requester, "REQUEST_REFUND", "Order " + order.getOrderNumber());
         return toResponse(refund, requester.getEmail(), order);
     }
 

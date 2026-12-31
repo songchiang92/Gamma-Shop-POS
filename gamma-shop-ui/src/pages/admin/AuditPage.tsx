@@ -1,11 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   CAlert,
+  CBadge,
   CButton,
   CCard,
   CCardBody,
   CCardHeader,
   CFormInput,
+  CFormSelect,
   CSpinner,
   CTable,
   CTableBody,
@@ -17,13 +19,16 @@ import {
 import { api } from '../../api/client'
 import type { OrderAuditEntry, PageResponse, UserActionEntry } from '../../api/types'
 
+const roleColor: Record<string, string> = { ADMIN: 'danger', STAFF: 'warning', CUSTOMER: 'info' }
+
 export function AuditPage() {
   const [orderId, setOrderId] = useState('')
   const [orderAudit, setOrderAudit] = useState<OrderAuditEntry[] | null>(null)
   const [loadingOrder, setLoadingOrder] = useState(false)
 
   const [userId, setUserId] = useState('')
-  const [userActions, setUserActions] = useState<UserActionEntry[]>([])
+  const [role, setRole] = useState('')
+  const [actions, setActions] = useState<PageResponse<UserActionEntry> | null>(null)
   const [loadingActions, setLoadingActions] = useState(false)
 
   const [error, setError] = useState<string | null>(null)
@@ -42,20 +47,26 @@ export function AuditPage() {
     }
   }
 
-  async function loadUserActions() {
+  async function loadUserActions(page = 0) {
     setLoadingActions(true)
     setError(null)
     try {
-      const params = new URLSearchParams({ page: '0', size: '50' })
+      const params = new URLSearchParams({ page: String(page), size: '50' })
       if (userId) params.set('userId', userId)
+      if (role) params.set('role', role)
       const data = await api.get<PageResponse<UserActionEntry>>(`/api/admin/audit/user-actions?${params.toString()}`)
-      setUserActions(data.content)
+      setActions(data)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load user actions')
     } finally {
       setLoadingActions(false)
     }
   }
+
+  useEffect(() => {
+    loadUserActions()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
     <div className="d-flex flex-column gap-3">
@@ -128,15 +139,28 @@ export function AuditPage() {
               onChange={(e) => setUserId(e.target.value)}
               style={{ width: 160 }}
             />
-            <CButton data-testid="audit-load-user-actions" color="primary" onClick={loadUserActions}>
+            <CFormSelect
+              data-testid="audit-role-filter"
+              label="Done by"
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+              style={{ width: 160 }}
+            >
+              <option value="">Everyone</option>
+              <option value="CUSTOMER">Customers</option>
+              <option value="STAFF">Staff</option>
+              <option value="ADMIN">Admins</option>
+            </CFormSelect>
+            <CButton data-testid="audit-load-user-actions" color="primary" onClick={() => loadUserActions()}>
               Load
             </CButton>
           </div>
           {loadingActions ? (
             <CSpinner size="sm" />
-          ) : userActions.length === 0 ? (
-            <p className="text-body-secondary m-0">No entries loaded yet.</p>
+          ) : !actions || actions.content.length === 0 ? (
+            <p className="text-body-secondary m-0">No actions found.</p>
           ) : (
+            <>
             <CTable responsive small>
               <CTableHead>
                 <CTableRow>
@@ -147,16 +171,49 @@ export function AuditPage() {
                 </CTableRow>
               </CTableHead>
               <CTableBody>
-                {userActions.map((entry) => (
+                {actions.content.map((entry) => (
                   <CTableRow data-testid={`audit-user-action-${entry.id}`} key={entry.id}>
                     <CTableDataCell>{new Date(entry.createdAt).toLocaleString()}</CTableDataCell>
-                    <CTableDataCell>{entry.userId ?? '-'}</CTableDataCell>
+                    <CTableDataCell>
+                      {entry.userEmail && entry.userRole ? (
+                        <>
+                          {entry.userEmail} <span className="text-body-secondary">#{entry.userId}</span>{' '}
+                          <CBadge color={roleColor[entry.userRole]}>{entry.userRole}</CBadge>
+                        </>
+                      ) : (
+                        'Guest or deleted account'
+                      )}
+                    </CTableDataCell>
                     <CTableDataCell>{entry.action}</CTableDataCell>
                     <CTableDataCell>{entry.details ?? '-'}</CTableDataCell>
                   </CTableRow>
                 ))}
               </CTableBody>
             </CTable>
+            <div className="d-flex gap-2 align-items-center">
+              <CButton
+                data-testid="audit-actions-newer"
+                size="sm"
+                color="secondary"
+                disabled={actions.page === 0}
+                onClick={() => loadUserActions(actions.page - 1)}
+              >
+                Newer
+              </CButton>
+              <span data-testid="audit-actions-page">
+                Page {actions.page + 1} of {actions.totalPages} ({actions.totalElements} actions)
+              </span>
+              <CButton
+                data-testid="audit-actions-older"
+                size="sm"
+                color="secondary"
+                disabled={actions.page + 1 >= actions.totalPages}
+                onClick={() => loadUserActions(actions.page + 1)}
+              >
+                Older
+              </CButton>
+            </div>
+            </>
           )}
         </CCardBody>
       </CCard>

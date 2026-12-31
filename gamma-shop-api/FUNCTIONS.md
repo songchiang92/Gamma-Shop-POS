@@ -199,7 +199,7 @@ more than the qualifying amount. Checkout also caps the discount at the order su
 | `updateShippingAddress(orderId, address, city, actor)` | Corrects the delivery address. Writes the audit. Works at any status. | 404 |
 | `addNote(orderId, author, text)` | Adds an internal note. | 404 |
 | `getNotes(orderId)` | Lists notes, oldest first. | 404 |
-| `audit(order, actor, action, from, to, details)` | Internal. Adds an audit row. `actor` is `null` for system actions. | – |
+| `audit(order, actor, action, from, to, details)` | Internal. Adds an audit row, and an action log row when a person did it. `actor` is `null` for system actions. | – |
 
 **Allowed status changes**
 
@@ -324,9 +324,34 @@ Every notification is saved in the `notifications` table. Emails are only sent w
 
 | Function | What it does |
 |---|---|
-| `track(user, action, details)` | Records a user action such as `LOGIN` or `CREATE_ORDER`. |
+| `track(action, details)` | Records an action of the person making the current request. |
+| `track(user, action, details)` | The same for a given user, or `null` for a guest. It joins the caller's transaction, so an action that fails and is undone is not recorded. |
 | `orderAudit(orderId)` | Returns an order's history, oldest first. Empty if the order doesn't exist. |
-| `userActions(userId, Pageable)` | Pages through user actions. `userId` is optional. |
+| `userActions(userId, role, Pageable)` | Pages through all recorded actions, newest first. `userId` and `role` are optional. |
+
+`Changes` (same folder) builds the "price from 12.34 to 15.00" text for updates.
+
+**Recorded actions**
+
+| Who | Actions |
+|---|---|
+| Everyone with an account | `REGISTER`, `LOGIN`, `LOGOUT`, `REQUEST_PASSWORD_RESET`, `RESET_PASSWORD`, `UPDATE_PROFILE`, `DELETE_ACCOUNT` |
+| Guest | `START_GUEST_SESSION`, and the cart actions below with "Guest:" in the details |
+| Customer: cart | `ADD_TO_CART`, `UPDATE_CART`, `REMOVE_FROM_CART`, `CLEAR_CART`, `MERGE_GUEST_CART` |
+| Customer: orders | `ORDER_CREATED`, `ORDER_CANCELLED`, `START_PAYMENT`, `RETRY_PAYMENT`, `PAYMENT_SUCCESS`, `PAYMENT_FAILED`, `REFUND_REQUESTED` |
+| Staff: orders | `ASSIGNED_TO_STAFF`, `STATUS_PROCESSING`, `STATUS_PACKED`, `STATUS_SHIPPED`, `STATUS_COMPLETED`, `ORDER_CANCELLED`, `SHIPPING_ADDRESS_UPDATED`, `NOTE_ADDED`, `DOWNLOAD_INVOICE` |
+| Staff: vans | `CREATE_VAN`, `LOAD_VAN`, `UNLOAD_VAN`, `CHANGE_VAN_CAPACITY`, `DISPATCH_VAN`, `CANCEL_VAN` |
+| Admin: products | `CREATE_PRODUCT`, `UPDATE_PRODUCT`, `DELETE_PRODUCT`, `SET_STOCK`, `RESTOCK`, `UPLOAD_PRODUCT_IMAGE`, `DELETE_PRODUCT_IMAGE`, `REORDER_PRODUCT_IMAGES` |
+| Admin: promotions | `CREATE_PROMOTION`, `UPDATE_PROMOTION`, `DELETE_PROMOTION`, `ADD_PROMOTION_PRODUCT`, `REMOVE_PROMOTION_PRODUCT`, `NOTIFY_PROMOTION` |
+| Admin: other | `ORDER_REFUNDED`, `REFUND_REJECTED`, `DISABLE_ACCOUNT`, `RECONCILE_PAYMENTS`, `EXPORT_REPORT` |
+
+Not recorded: viewing or searching, previewing totals, checking stock, automatic session renewal,
+scheduled jobs, and attempts that were refused (including a wrong password). Profile changes list
+which fields changed, not their contents. Orders placed, orders cancelled and refund requests made
+before this list existed appear as `CREATE_ORDER`, `CANCEL_ORDER` and `REQUEST_REFUND`.
+
+To record a new action, call `auditService.track` in the same function that makes the change, and add
+it to `playwright/tests/audit/every-action-is-recorded.spec.js`.
 
 ---
 

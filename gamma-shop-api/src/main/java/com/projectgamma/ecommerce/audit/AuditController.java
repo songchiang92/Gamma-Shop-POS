@@ -3,6 +3,7 @@ package com.projectgamma.ecommerce.audit;
 import com.projectgamma.ecommerce.audit.dto.OrderAuditEntry;
 import com.projectgamma.ecommerce.audit.dto.UserActionEntry;
 import com.projectgamma.ecommerce.common.dto.PageResponse;
+import com.projectgamma.ecommerce.user.Role;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.web.bind.annotation.*;
@@ -25,11 +26,12 @@ public class AuditController {
         return auditService.orderAudit(orderId);
     }
 
-    /** What users did: registrations, logins, checkouts, cancellations, ... */
+    /** Everything customers, staff and admins did, newest first. */
     @GetMapping("/user-actions")
     public PageResponse<UserActionEntry> userActions(@RequestParam(required = false) Long userId,
+                                                     @RequestParam(required = false) Role role,
                                                      @RequestParam(defaultValue = "0") int page,
                                                      @RequestParam(defaultValue = "50") int size) {
-        return auditService.userActions(userId, PageRequest.of(page, size));
+        return auditService.userActions(userId, role, PageRequest.of(page, size));
     }
 }

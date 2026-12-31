@@ -1,5 +1,7 @@
 package com.projectgamma.ecommerce.user;
 
+import com.projectgamma.ecommerce.audit.AuditService;
+import com.projectgamma.ecommerce.audit.Changes;
 import com.projectgamma.ecommerce.auth.RefreshToken;
 import com.projectgamma.ecommerce.auth.RefreshTokenRepository;
 import com.projectgamma.ecommerce.common.dto.PageResponse;
@@ -25,6 +27,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final OrderRepository orderRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final AuditService auditService;
 
     @Transactional(readOnly = true)
     public UserResponse getProfile(Long userId) {
@@ -34,6 +37,12 @@ public class UserService {
     @Transactional
     public UserResponse updateProfile(Long userId, UpdateProfileRequest request) {
         User user = getUser(userId);
+        // field names only: the log should not keep copies of personal details
+        auditService.track("UPDATE_PROFILE", "Changed: " + new Changes()
+                .addNameOnly("name", user.getFullName(), request.fullName())
+                .addNameOnly("phone", user.getPhone(), request.phone())
+                .addNameOnly("address", user.getAddress(), request.address())
+                .addNameOnly("city", user.getCity(), request.city()));
         user.setFullName(request.fullName());
         user.setPhone(request.phone());
         user.setAddress(request.address());
@@ -53,11 +62,14 @@ public class UserService {
             revokeRefreshTokens(userId);
             user.setEnabled(false);
             userRepository.save(user);
+            auditService.track(user, "DELETE_ACCOUNT", "Account disabled, because it has orders");
             return "Account has existing orders, so it was disabled instead of deleted.";
         }
         // The database deletes the refresh tokens with the user. Loading them here would make
         // Hibernate refuse the delete, because they still point at the user.
         userRepository.delete(user);
+        // no link to the user, because the account no longer exists
+        auditService.track(null, "DELETE_ACCOUNT", "Account #" + userId + " deleted by its owner");
         return "Account deleted.";
     }
 
@@ -78,6 +90,7 @@ public class UserService {
         User user = getUser(userId);
         user.setEnabled(false);
         revokeRefreshTokens(userId);
+        auditService.track("DISABLE_ACCOUNT", "Account " + user.getEmail());
         return UserResponse.from(userRepository.save(user));
     }
 

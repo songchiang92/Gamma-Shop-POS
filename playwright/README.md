@@ -75,14 +75,14 @@ one document per script. Both use the same IDs, such as `TC-CART-01`.
 | `profile` | customer | Update profile, notifications, delete account, account with orders disabled instead |
 | `order-queue` | staff | Filter, pending only, refresh, assign, every status, refused status change, cancel, correct address, notes, invoice PDF |
 | `shipments` | staff | Create van, load, select by city, capacity, remove order, dispatch and history, cancel van |
-| `audit` | staff | Order history, user actions |
+| `audit` | staff | Order history, user actions by person or role, older entries, and that every action of customers, staff, admins and guests is recorded |
 | `products` | admin | Create, edit, duplicate SKU, set and add stock, photos, delete, hide a product that was ordered |
 | `promotions` | admin | Create, edit, add and remove products, notify customers, delete |
 | `refunds` | customer, admin | Request, approve, reject |
 | `reports` | admin | All five reports, top-product limit, CSV and PDF export |
 | `access-control` | all | Menu for each role, disable an account |
 | `journeys` | all | One order from registration to refund, across all roles |
-| `api-only` | n/a | API functions that have no screen, and refusal of callers without the right role. No screenshots |
+| `api-only` | n/a | API functions that have no screen, and refusal of callers without the right role. No screenshots, like `every-action-is-recorded` in `audit` |
 
 Not tested: the scheduled background jobs, email sending, and a payment message signed
 correctly by an outside gateway (only a wrongly signed one; the mock gateway covers success).

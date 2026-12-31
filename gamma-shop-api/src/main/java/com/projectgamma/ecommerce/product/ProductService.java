@@ -1,5 +1,7 @@
 package com.projectgamma.ecommerce.product;
 
+import com.projectgamma.ecommerce.audit.AuditService;
+import com.projectgamma.ecommerce.audit.Changes;
 import com.projectgamma.ecommerce.common.dto.PageResponse;
 import com.projectgamma.ecommerce.common.exception.ApiException;
 import com.projectgamma.ecommerce.inventory.InventoryService;
@@ -28,6 +30,7 @@ public class ProductService {
     private final ProductRepository productRepository;
     private final OrderItemRepository orderItemRepository;
     private final InventoryService inventoryService;
+    private final AuditService auditService;
 
     // ---------- public catalog ----------
 
@@ -85,7 +88,10 @@ public class ProductService {
                 .slotQuantity(request.slotQuantity())
                 .active(request.active() == null || request.active())
                 .build();
-        return toResponse(productRepository.save(product));
+        product = productRepository.save(product);
+        auditService.track("CREATE_PRODUCT", label(product) + ", price " + product.getPrice()
+                + ", stock " + product.getSlotQuantity());
+        return toResponse(product);
     }
 
     @Transactional
@@ -94,6 +100,13 @@ public class ProductService {
         if (productRepository.existsBySkuAndIdNot(request.sku(), id)) {
             throw ApiException.conflict("A product with this SKU already exists");
         }
+        auditService.track("UPDATE_PRODUCT", label(product) + ": " + new Changes()
+                .add("SKU", product.getSku(), request.sku())
+                .add("name", product.getName(), request.name())
+                .add("price", product.getPrice(), request.price())
+                .add("stock", product.getSlotQuantity(), request.slotQuantity())
+                .add("active", product.isActive(), request.active() == null ? product.isActive() : request.active())
+                .addNameOnly("description", product.getDescription(), request.description()));
         product.setSku(request.sku());
         product.setName(request.name());
         product.setDescription(request.description());
@@ -115,9 +128,11 @@ public class ProductService {
         if (orderItemRepository.existsByProductId(id)) {
             product.setActive(false);
             productRepository.save(product);
+            auditService.track("DELETE_PRODUCT", label(product) + " deactivated, because it was ordered before");
             return "Product appears in past orders, so it was deactivated instead of deleted.";
         }
         productRepository.delete(product);
+        auditService.track("DELETE_PRODUCT", label(product) + " deleted");
         return "Product deleted.";
     }
 
@@ -125,6 +140,8 @@ public class ProductService {
     @Transactional
     public ProductResponse updateProductSlot(Long id, int quantity) {
         Product product = find(id);
+        auditService.track("SET_STOCK", label(product) + ": "
+                + new Changes().add("stock", product.getSlotQuantity(), quantity));
         product.setSlotQuantity(quantity);
         return toResponse(productRepository.save(product));
     }
@@ -134,10 +151,15 @@ public class ProductService {
     public ProductResponse reslotProduct(Long id, int quantity) {
         Product product = find(id);
         product.setSlotQuantity(product.getSlotQuantity() + quantity);
+        auditService.track("RESTOCK", label(product) + ": added " + quantity + ", now " + product.getSlotQuantity());
         return toResponse(productRepository.save(product));
     }
 
     // ---------- helpers ----------
+
+    private String label(Product product) {
+        return product.getName() + " (" + product.getSku() + ")";
+    }
 
     Product find(Long id) {
         return productRepository.findById(id)
