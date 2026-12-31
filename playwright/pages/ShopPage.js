@@ -67,6 +67,18 @@ class ShopPage extends BasePage {
     await safeClick(this.byTestId('shop-go-to-cart'), 'shop-go-to-cart')
     await this.heading('Cart & checkout').waitFor()
   }
+
+  addButton(id) {
+    return this.byTestId(`add-to-cart-${id}`)
+  }
+
+  get noMatches() {
+    return this.page.getByText('No products match.')
+  }
+
+  get popup() {
+    return this.page.getByRole('dialog')
+  }
 }
 
 module.exports = { ShopPage }

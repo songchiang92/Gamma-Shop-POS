@@ -1,7 +1,7 @@
 const { expect } = require('@playwright/test')
 
 /** Delay applied after every safe* interaction so runs are watchable and settle the DOM. */
-const STEP_DELAY_MS = 300
+const STEP_DELAY_MS = Number(process.env.STEP_DELAY_MS ?? 300)
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 

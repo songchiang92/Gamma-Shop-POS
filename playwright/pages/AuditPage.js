@@ -21,6 +21,10 @@ class AuditPage extends BasePage {
     if (userId !== undefined) await safeFill(this.byTestId('audit-user-id'), userId, 'audit-user-id')
     await safeClick(this.byTestId('audit-load-user-actions'), 'audit-load-user-actions')
   }
+
+  get userActions() {
+    return this.page.locator('[data-testid^="audit-user-action-"]')
+  }
 }
 
 module.exports = { AuditPage }

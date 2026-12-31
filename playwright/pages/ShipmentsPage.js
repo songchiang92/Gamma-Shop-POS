@@ -32,7 +32,7 @@ class ShipmentsPage extends BasePage {
     return this.byTestId(`van-card-${vanId}`)
   }
 
-  /** Triggers a window.confirm() - auto-accepted by the autoDialog fixture. */
+  /** Triggers a window.confirm() - auto-accepted by the automatic fixture. */
   async dispatchVan(vanId) {
     await this.shot('before-dispatch-van')
     await safeClick(this.byTestId(`van-dispatch-${vanId}`), `van-dispatch-${vanId}`)
@@ -42,11 +42,40 @@ class ShipmentsPage extends BasePage {
 
   async cancelVan(vanId) {
     await safeClick(this.byTestId(`van-cancel-${vanId}`), `van-cancel-${vanId}`)
-    await expect(this.byTestId('shipments-notice')).toBeVisible()
+    await expect(this.vanCard(vanId)).toHaveCount(0)
   }
 
   async openHistory() {
     await safeClick(this.byTestId('shipment-history-toggle'), 'shipment-history-toggle')
+  }
+
+  /** The new capacity is saved when the field loses focus. */
+  async setCapacity(vanId, capacity) {
+    await safeFill(this.byTestId(`van-capacity-${vanId}`), capacity, `van-capacity-${vanId}`)
+    await this.byTestId(`van-capacity-${vanId}`).blur()
+    await expect(this.vanCard(vanId)).toContainText(`/ ${capacity}`)
+  }
+
+  async removeOrder(orderId) {
+    await safeClick(this.byTestId(`van-remove-order-${orderId}`), `van-remove-order-${orderId}`)
+    await expect(this.byTestId(`unassigned-row-${orderId}`)).toBeVisible()
+  }
+
+  unassignedRow(orderId) {
+    return this.byTestId(`unassigned-row-${orderId}`)
+  }
+
+  unassignedCheckbox(orderId) {
+    return this.byTestId(`unassigned-select-${orderId}`)
+  }
+
+  historyEntry(vanId) {
+    return this.byTestId(`van-history-${vanId}`)
+  }
+
+  async selectCity(city) {
+    const id = `unassigned-select-city-${city.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+    await safeCheck(this.byTestId(id), id)
   }
 }
 

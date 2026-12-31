@@ -5,6 +5,8 @@
   "description": "End-to-end Playwright tests for the Gamma Shop UI (Page Object Model)",
   "scripts": {
     "test": "playwright test",
+    "test:isolated": "node scripts/run-isolated.js",
+    "check:test-cases": "node scripts/check-test-cases.js",
     "test:headed": "playwright test --headed",
     "test:ui": "playwright test --ui",
     "report": "playwright show-report",

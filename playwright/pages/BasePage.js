@@ -62,6 +62,31 @@ class BasePage {
     const testId = await row.getAttribute('data-testid')
     return testId.slice(prefix.length)
   }
+
+  get userName() {
+    return this.byTestId('header-user-name')
+  }
+
+  get userRole() {
+    return this.byTestId('header-user-role')
+  }
+
+  get loginButton() {
+    return this.byTestId('header-login')
+  }
+
+  get themeToggle() {
+    return this.byTestId('header-theme-toggle')
+  }
+
+  navLink(route) {
+    return this.byTestId(`nav-${route}`)
+  }
+
+  /** Sections offered in the menu, in order, e.g. ['shop', 'cart']. */
+  async menu() {
+    return this.page.locator('[data-testid^="nav-"]').evaluateAll((all) => all.map((e) => e.dataset.testid.slice(4)))
+  }
 }
 
 module.exports = { BasePage }

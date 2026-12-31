@@ -90,6 +90,57 @@ class OrderQueuePage extends BasePage {
     ])
     return download
   }
+
+  async cancelOrder() {
+    await safeClick(this.byTestId('queue-cancel-order'), 'queue-cancel-order')
+    await expect(this.byTestId('queue-notice')).toContainText('cancel')
+  }
+
+  /** Find an order in the list and open it. */
+  async open(order, status = order.status) {
+    await this.filterByStatus(status)
+    await this.manage(order.id)
+  }
+
+  get notice() {
+    return this.byTestId('queue-notice')
+  }
+
+  get error() {
+    return this.byTestId('queue-error')
+  }
+
+  get address() {
+    return this.byTestId('queue-address-input')
+  }
+
+  get city() {
+    return this.byTestId('queue-city-input')
+  }
+
+  row(id) {
+    return this.byTestId(`queue-order-row-${id}`)
+  }
+
+  /** The title of the open order, which shows its status. */
+  title(id) {
+    return this.detail(id).locator('.card-header')
+  }
+
+  async showPendingOnly() {
+    await this.showAllStatuses()
+    await safeClick(this.byTestId('queue-pending-toggle'), 'queue-pending-toggle')
+  }
+
+  async refresh() {
+    await safeClick(this.byTestId('queue-refresh'), 'queue-refresh')
+  }
+
+  /** Ask for a status change without expecting success. */
+  async trySetStatus(status) {
+    await safeSelect(this.byTestId('queue-status-select'), status, 'queue-status-select')
+    await safeClick(this.byTestId('queue-update-status'), 'queue-update-status')
+  }
 }
 
 module.exports = { OrderQueuePage }

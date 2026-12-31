@@ -46,12 +46,39 @@ class PromotionsPage extends BasePage {
     await expect(this.byTestId('promotions-notice')).toBeVisible()
   }
 
-  /** Triggers a window.confirm() - auto-accepted by the autoDialog fixture. */
+  /** Triggers a window.confirm() - auto-accepted by the automatic fixture. */
   async deletePromotion(id) {
     await this.shot('before-delete-promotion')
     await safeClick(this.byTestId(`promo-delete-${id}`), `promo-delete-${id}`)
     await this.shot('after-delete-promotion-confirm')
     await expect(this.byTestId(`promo-row-${id}`)).toHaveCount(0)
+  }
+
+  /** Change fields of the promotion opened with manage(). Keys: name, description, discount-value. */
+  async edit(fields) {
+    for (const [field, value] of Object.entries(fields)) {
+      await safeFill(this.byTestId(`promo-form-${field}`), value, `promo-form-${field}`)
+    }
+    await safeClick(this.byTestId('promo-form-submit'), 'promo-form-submit')
+  }
+
+  async assignProduct(productId) {
+    await safeSelect(this.byTestId('promo-product-id-input'), String(productId), 'promo-product-id-input')
+    await safeClick(this.byTestId('promo-assign-product'), 'promo-assign-product')
+    await expect(this.byTestId(`promo-remove-product-${productId}`)).toBeVisible()
+  }
+
+  async removeProduct(productId) {
+    await safeClick(this.byTestId(`promo-remove-product-${productId}`), `promo-remove-product-${productId}`)
+    await expect(this.byTestId(`promo-remove-product-${productId}`)).toHaveCount(0)
+  }
+
+  get notice() {
+    return this.byTestId('promotions-notice')
+  }
+
+  row(id) {
+    return this.byTestId(`promo-row-${id}`)
   }
 }
 
